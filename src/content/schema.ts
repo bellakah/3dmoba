@@ -1,5 +1,24 @@
 export type Point = { x: number; z: number }
 export type Obstacle = Readonly<Point & { radius: number }>
+export const minimumAttackInterval = 0.25
+
+export type CombatAttributes = Readonly<{
+  maxHealth: number
+  physicalAttack: number
+  physicalDefense: number
+  attackRange: number
+  attackInterval: number
+}>
+
+type FighterDefinition = Readonly<{ id: string; kind: 'fighter'; attributes: CombatAttributes }>
+type TrainingDefinition = Readonly<{
+  id: string
+  kind: 'training'
+  radius: number
+  name: string
+  level: number
+  attributes: CombatAttributes
+}>
 
 export type MiningRules = Readonly<{
   selectRange: number
@@ -14,7 +33,7 @@ const propVisuals = ['house', 'well', 'rock', 'tree', 'fern'] as const
 type PropVisual = typeof propVisuals[number]
 type PropDefinition = Readonly<{ id: string; kind: 'prop'; visual: PropVisual; radius: number }>
 type MiningDefinition = Readonly<{ id: string; kind: 'mining'; radius: number; rules: MiningRules }>
-type EntityDefinition = PropDefinition | MiningDefinition
+type EntityDefinition = PropDefinition | MiningDefinition | TrainingDefinition
 
 export type MapEntity = Readonly<Point & {
   id: string
@@ -25,6 +44,8 @@ export type MapEntity = Readonly<Point & {
 }>
 
 export type MiningTarget = MapEntity & { definition: MiningDefinition }
+export type TrainingTarget = MapEntity & { definition: TrainingDefinition }
+export type TrainingContent = Readonly<{ player: CombatAttributes; target: TrainingTarget }>
 
 export type MapContent = Readonly<{
   id: string
@@ -34,6 +55,7 @@ export type MapContent = Readonly<{
   entities: readonly MapEntity[]
   obstacles: readonly Obstacle[]
   miningTarget: MiningTarget
+  training?: TrainingContent
 }>
 
 function invalid(field: string): never {
@@ -78,11 +100,42 @@ function positiveInteger(value: unknown, field: string): number {
   return number
 }
 
-function parseDefinition(value: unknown, field: string): EntityDefinition {
+function nonnegativeInteger(value: unknown, field: string): number {
+  const number = finite(value, field)
+  if (!Number.isSafeInteger(number) || number < 0) invalid(field)
+  return number
+}
+
+function parseAttributes(value: unknown, field: string): CombatAttributes {
+  const data = record(value, field)
+  const attackInterval = positive(data.attackInterval, `${field}.attackInterval`)
+  if (attackInterval < minimumAttackInterval) invalid(`${field}.attackInterval abaixo de 0,25 s`)
+  return {
+    maxHealth: positiveInteger(data.maxHealth, `${field}.maxHealth`),
+    physicalAttack: nonnegativeInteger(data.physicalAttack, `${field}.physicalAttack`),
+    physicalDefense: nonnegativeInteger(data.physicalDefense, `${field}.physicalDefense`),
+    attackRange: positive(data.attackRange, `${field}.attackRange`),
+    attackInterval,
+  }
+}
+
+function parseDefinition(value: unknown, field: string): EntityDefinition | FighterDefinition {
   const entry = record(value, field)
   const key = id(entry.id, `${field}.id`)
+  if (entry.kind === 'fighter') {
+    return { id: key, kind: 'fighter', attributes: parseAttributes(entry.attributes, `${field}.attributes`) }
+  }
   const radius = finite(entry.radius, `${field}.radius`)
   if (radius < 0) invalid(`${field}.radius`)
+
+  if (entry.kind === 'training') {
+    if (typeof entry.name !== 'string' || !entry.name.trim()) invalid(`${field}.name`)
+    return {
+      id: key, kind: 'training', radius, name: entry.name.trim(),
+      level: positiveInteger(entry.level, `${field}.level`),
+      attributes: parseAttributes(entry.attributes, `${field}.attributes`),
+    }
+  }
 
   if (entry.kind === 'prop') {
     const visual = propVisuals.find((value) => value === entry.visual)
@@ -111,7 +164,7 @@ function parseDefinition(value: unknown, field: string): EntityDefinition {
 export function loadMap(source: unknown, catalog: unknown): MapContent {
   const map = versioned(source, 'mapa')
   const rawCatalog = versioned(catalog, 'catálogo')
-  const definitions = new Map<string, EntityDefinition>()
+  const definitions = new Map<string, EntityDefinition | FighterDefinition>()
   list(rawCatalog.definitions, 'catálogo.definitions').forEach((value, index) => {
     const definition = parseDefinition(value, `catálogo.definitions[${index}]`)
     if (definitions.has(definition.id)) invalid(`definição duplicada ${definition.id}`)
@@ -130,9 +183,14 @@ export function loadMap(source: unknown, catalog: unknown): MapContent {
 
   const spawn = position(record(map.spawn, 'mapa.spawn'), 'mapa.spawn')
   const targetId = id(map.miningTargetId, 'mapa.miningTargetId')
+  const training = map.training === undefined ? undefined : record(map.training, 'mapa.training')
+  const trainingId = training && id(training.targetId, 'mapa.training.targetId')
+  const fighter = training && definitions.get(id(training.playerDefinitionId, 'mapa.training.playerDefinitionId'))
+  if (training && fighter?.kind !== 'fighter') invalid('mapa.training.playerDefinitionId desconhecido ou incompatível')
   const entities = new Map<string, MapEntity>()
   const obstacles: Obstacle[] = []
   let miningTarget: MiningTarget | undefined
+  let trainingTarget: TrainingTarget | undefined
   list(map.instances, 'mapa.instances').forEach((value, index) => {
     const field = `mapa.instances[${index}]`
     const entry = record(value, field)
@@ -141,6 +199,7 @@ export function loadMap(source: unknown, catalog: unknown): MapContent {
     const reference = id(entry.definitionId, `${field}.definitionId`)
     const definition = definitions.get(reference)
     if (!definition) invalid(`${field}.definitionId desconhecido (${reference})`)
+    if (definition.kind === 'fighter') invalid(`${field}.definitionId é um perfil do jogador`)
 
     const scale = positive(entry.scale, `${field}.scale`)
     const yaw = finite(entry.yaw, `${field}.yaw`)
@@ -159,11 +218,19 @@ export function loadMap(source: unknown, catalog: unknown): MapContent {
       if (radius >= definition.rules.workRange) invalid(`${field}.raio alcança a área de trabalho`)
       miningTarget = { ...placement, definition }
       entities.set(key, miningTarget)
+    } else if (definition.kind === 'training') {
+      if (key !== trainingId || trainingTarget) invalid('o mapa atual aceita um único boneco de treinamento')
+      trainingTarget = { ...placement, definition }
+      entities.set(key, trainingTarget)
     } else {
       entities.set(key, { ...placement, definition, roof })
     }
   })
 
   if (!miningTarget) invalid(`mapa.miningTargetId sem instância de mineração (${targetId})`)
-  return { id: mapId, halfWidth, halfLength, spawn, entities: [...entities.values()], obstacles, miningTarget }
+  if (trainingId && !trainingTarget) invalid('mapa.training.targetId sem instância de treinamento')
+  return {
+    id: mapId, halfWidth, halfLength, spawn, entities: [...entities.values()], obstacles, miningTarget,
+    training: trainingTarget && fighter?.kind === 'fighter' ? { player: fighter.attributes, target: trainingTarget } : undefined,
+  }
 }

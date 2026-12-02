@@ -1,7 +1,11 @@
-# Combate básico · PLANEJADO
+# Combate básico · Etapa 03
 
-A Etapa 03 deve entregar um boneco de treino selecionável e um teste de combate independente da cena. Depende do aceite da Etapa 02 e de autorização explícita. O alvo será uma instância do mapa com uma definição de conteúdo e estado de vida próprio.
+## Simulação e dados
 
-O primeiro ciclo exige vida máxima e atual, dano físico, defesa, seleção, alcance, intervalo entre ataques, ataque automático, animação, recebimento de dano, morte e interrupção. A simulação deverá resolver tempo, alcance e resultado. A apresentação deverá consumir os eventos do combate para atualizar a cena e o HUD. A implementação deverá definir como mineração, seleção e combate disputam o controle do personagem.
+O catálogo em `src/content/entities.json` define os perfis `fighter` e `training`. O mapa `src/content/aurora.json` referencia o perfil do jogador e a instância posicionada do boneco. A definição informa nome, nível, raio e atributos. O carregador da Etapa 02 resolve a referência e inclui o raio escalado nas colisões.
 
-A etapa passa em testes quando o alvo dentro do alcance sofre dano no intervalo definido, a vida chega a zero uma vez, o ciclo para ao perder o alvo ou ser interrompido e movimento e mineração seguem funcionando. Habilidades avançadas, classes, PvP e equipamentos modulares ficam em etapas futuras.
+`src/game/combat.ts` mantém atributos base, atributos finais e vida atual em estruturas separadas. Os valores finais começam como uma cópia da base. A vida inicial é a máxima. Para ataque positivo, o dano físico é `max(1, ataque físico final - defesa física final)`, limitado à vida restante. Ataque zero causa dano zero. O primeiro impacto ocorre a 42% do intervalo. Os impactos seguintes seguem o intervalo, que deve ser de pelo menos 0,25 s.
+
+O ciclo passa por `idle`, `approaching`, `attacking`, `blocked` e `defeated`. A seleção é independente do estado do ciclo. O primeiro movimento manual interrompe a atividade e devolve o controle. O evento de impacto informa a perda real de vida e se o alvo foi derrotado. Reiniciar devolve ao alvo a vida máxima.
+
+A primeira entrega cobre os dados e a simulação testável. A integração com a vila e a apresentação seguem na mesma Etapa 03.
