@@ -2,7 +2,7 @@
 
 | Versão | Escopo |
 | --- | --- |
-| v0.0.1 · Fundação jogável | Arena, herói, animação, câmera, colisões, teclado, joystick e GitHub Pages |
+| v0.0.1 · Fundação jogável · Publicada | Arena, herói, animação, câmera, colisões, teclado, joystick e GitHub Pages |
 | v0.0.2 · Multiplayer | Servidor autoritativo, salas, sincronização, interpolação, reconexão e latência |
 | v0.0.3 · Combate | Segundo herói, ataques, habilidades, vida, dano, recarga, respawn e efeitos |
 | v0.0.4 · Bots e criaturas | Preenchimento de equipes, criaturas neutras, experiência e evolução na partida |

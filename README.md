@@ -3,7 +3,8 @@
 Protótipo de mini-MOBA 3D de fantasia para navegador. A v0.0.1 permite explorar uma arena simétrica no campo de treino com Kael, o Patrulheiro da Aurora.
 
 - [Repositório público](https://github.com/bellakah/3dmoba)
-- Acompanhe o [deploy](https://github.com/bellakah/3dmoba/actions) do jogo. O endereço esperado é [GitHub Pages](https://bellakah.github.io/3dmoba/).
+- [Jogar no navegador](https://bellakah.github.io/3dmoba/)
+- [Histórico de publicação](https://github.com/bellakah/3dmoba/actions)
 
 ## Rodar no computador
 
