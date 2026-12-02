@@ -12,4 +12,6 @@ Os editores serão entregues depois da validação dos formatos no jogo. A inter
 
 Monstros já usam IDs estáveis, referências a assets, posições e atributos validados. O editor de monstros deverá chamar a validação do próprio jogo para esses dados. Comportamento e recompensas passam a ser editáveis quando seus contratos entrarem no cliente.
 
+O editor de monstros terá campos para velocidade, raio de colisão, modelo e animações. O de mapas usará spawn e orientação inicial existentes. Áreas de movimentação e rotas serão definidas em etapas futuras.
+
 Cada editor de conteúdo tem autorização e teste próprios. O critério comum é carregar, editar, salvar, reabrir e executar conteúdo válido no jogo sem converter para um formato paralelo.

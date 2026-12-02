@@ -1,4 +1,5 @@
 import type { CombatAttributes, CombatProfile, CombatTarget, Point } from '../content/schema.ts'
+import { MonsterMotion } from './monster-motion.ts'
 
 // Contact frame of the Sword_Attack clip, expressed as a fraction of its duration.
 export const impactPhase = 0.42
@@ -13,7 +14,11 @@ export function physicalDamage(attack: number, defense: number): number {
   return attack === 0 ? 0 : Math.max(1, attack - defense)
 }
 
-export type TargetState = ReturnType<typeof createCombatant> & { placement: CombatTarget }
+export type TargetState = ReturnType<typeof createCombatant> & {
+  placement: CombatTarget
+  position: Readonly<Point>
+  movement?: MonsterMotion
+}
 
 export class Combat {
   readonly player: ReturnType<typeof createCombatant>
@@ -23,10 +28,14 @@ export class Combat {
 
   constructor(player: CombatProfile, placements: readonly CombatTarget[]) {
     this.player = createCombatant(player.attributes, player.initialHealth)
-    this.targets = new Map(placements.map((placement) => [
-      placement.id,
-      { placement, ...createCombatant(placement.definition.attributes, placement.definition.initialHealth) },
-    ]))
+    this.targets = new Map(placements.map((placement) => {
+      const movement = placement.definition.kind === 'monster'
+        ? new MonsterMotion({ ...placement, definition: placement.definition }) : undefined
+      return [placement.id, {
+        placement, movement, position: movement?.position ?? placement,
+        ...createCombatant(placement.definition.attributes, placement.definition.initialHealth),
+      }]
+    }))
   }
 
   get recovering(): boolean {
@@ -40,7 +49,7 @@ export class Combat {
   }
 
   inRange(position: Point, target = this.target): boolean {
-    return !!target && Math.hypot(target.placement.x - position.x, target.placement.z - position.z)
+    return !!target && Math.hypot(target.position.x - position.x, target.position.z - position.z)
       <= this.player.final.attackRange
   }
 
@@ -59,7 +68,7 @@ export class Combat {
   attack(position: Point): boolean {
     const target = this.target
     if (!target?.health || this.swing || !this.player.health || !this.inRange(position, target)) return false
-    const facing = Math.atan2(target.placement.x - position.x, target.placement.z - position.z)
+    const facing = Math.atan2(target.position.x - position.x, target.position.z - position.z)
     this.swing = { elapsed: 0, interval: this.player.final.attackInterval, facing, target, canceled: false }
     return true
   }
@@ -82,6 +91,7 @@ export class Combat {
 
     const damage = Math.min(target.health, physicalDamage(this.player.final.physicalAttack, target.final.physicalDefense))
     target.health -= damage
+    if (!target.health) target.movement?.stop()
     return { targetId: target.placement.id, damage, defeated: target.health === 0 }
   }
 }

@@ -19,7 +19,7 @@ Todos os itens desta tabela vêm de pacotes [Quaternius](https://quaternius.com/
 | Samambaia | Stylized Nature MegaKit · `glTF/Fern_1.gltf` | `public/assets/fern.glb` | Modelo estático decorativo |
 | Rocha | Stylized Nature MegaKit · `glTF/Rock_Medium_1.gltf` | `public/assets/rock.glb` | Modelo estático com colisão circular |
 
-As texturas de cor foram redimensionadas para até 512 px. Normal, rugosidade e oclusão usam materiais simplificados. O terreno, as casas, o poço, o caminho e os cristais de cobre são construídos em código. As definições e posições das entidades usam os [dados do mapa](MAP_SYSTEM.md). O cliente carrega oito GLBs. O Espectro da Trilha reutiliza `ranger.glb` e `locomotion.glb` com rig clonado, coloração esverdeada e `Idle_Loop`. O visual humanoide é provisório. Nenhum GLB adicional foi incluído na 04.1. A picareta e a animação de coleta permanecem disponíveis no repositório para o experimento suspenso.
+As texturas de cor foram redimensionadas para até 512 px. Normal, rugosidade e oclusão usam materiais simplificados. O terreno, as casas, o poço, o caminho e os cristais de cobre são construídos em código. As definições e posições das entidades usam os [dados do mapa](MAP_SYSTEM.md). O cliente carrega oito GLBs. O Espectro da Trilha reutiliza `ranger.glb` e `locomotion.glb` com rig clonado, coloração esverdeada e `Idle_Loop`, `Walk_Loop` e `Jog_Fwd_Loop`. A locomoção usa apenas rotações, com transição de 160 ms e ajuste de cadência pela velocidade e escala. O visual humanoide é provisório. Nenhum GLB adicional foi incluído na 04.1. A picareta e a animação de coleta permanecem disponíveis no repositório para o experimento suspenso.
 
 ## Outros recursos locais
 

@@ -16,6 +16,8 @@
 
 - [Monstros](MONSTER_SYSTEM.md) registra o carregamento e os estados independentes.
 
+- [Backlog visual](BACKLOG.md) acompanha melhorias futuras de apresentação.
+
 ## Sistemas planejados
 
 

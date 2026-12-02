@@ -1,8 +1,12 @@
 # Estado do desenvolvimento
 
-## Etapa 04.1 · Aguardando aprovação
+## Etapa 04.2 · Aguardando aprovação
 
-A trilha a leste da praça contém três Espectros da Trilha, com repouso, seleção e vida independente. O boneco continua na vila. A suíte atual tem 23 testes e cobre mudanças de posição e atributos por dados, rejeição de dados inválidos, combate por instância e regressões. Toque em aparelho físico segue pendente. A 04.2 depende de aprovação e autorização.
+Os espectros aceitam comandos individuais no painel de desenvolvimento. A posição em execução é usada pelas colisões, pelo alcance e pela cena. As criaturas permanecem passivas em produção. Os 28 testes cobrem ordem, velocidade, limites, rotação, colisões, alcance no impacto, derrota e regressões. A Etapa 04.3 depende de aprovação e autorização.
+
+## Etapa 04.1 · Concluída
+
+A trilha a leste da praça contém três Espectros da Trilha, com repouso, seleção e vida independente. O boneco continua na vila. A etapa foi validada com 23 testes e cobre mudanças de posição e atributos por dados, rejeição de dados inválidos, combate por instância e regressões. Toque em aparelho físico segue pendente. 
 
 ## Histórico recente
 

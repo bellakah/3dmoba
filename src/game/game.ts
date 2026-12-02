@@ -1,5 +1,5 @@
 import { Color, DirectionalLight, Fog, HemisphereLight, PCFShadowMap, Raycaster, Scene, Vector2, Vector3, WebGLRenderer, type Object3D } from 'three'
-import { graphics, type Quality } from '../config.ts'
+import { graphics, hero, type Quality } from '../config.ts'
 import type { MapContent } from '../content/schema.ts'
 import type { Controls } from '../input/controls.ts'
 import { createVillage } from '../rendering/village.ts'
@@ -25,9 +25,20 @@ export function startGame(
   const scene = new Scene()
   scene.background = new Color(0xa8c1a1)
   scene.fog = new Fog(0xa8c1a1, 37, 77)
-  const player = new PlayerMotion(world)
   const placements = world.training ? [world.training.target, ...world.monsters] : world.monsters
   const combat = world.fighter && new Combat(world.fighter, placements)
+  const movingTargets = [...(combat?.targets.values() ?? [])].flatMap((target) =>
+    target.movement ? [{ target, motion: target.movement }] : [])
+  const obstacles = [
+    ...world.obstacles.filter((obstacle) => !obstacle.monsterId),
+    ...movingTargets.map(({ motion }) => motion.position).filter(({ radius }) => radius > 0),
+  ]
+  const player = new PlayerMotion({ ...world, obstacles })
+  const monsterObstacles = [...obstacles, {
+    get x() { return player.position.x },
+    get z() { return player.position.z },
+    radius: hero.radius,
+  }]
   const markers = new Map<string, Vector3>()
   const views = new Map<string, TargetView>()
   let heroView: HeroView
@@ -63,6 +74,8 @@ export function startGame(
   surface.append(renderer.domElement)
 
   let playing = false
+  let disposed = false
+  let debug: ReturnType<typeof import('../dev/monster-controls.ts').mountMonsterControls> | undefined
   function selectTarget(id: string): void {
     if (!playing || !combat) return
     combat.select(id)
@@ -117,8 +130,12 @@ export function startGame(
     let impact: CombatImpact | undefined
     if (playing && !document.hidden) {
       player.update(controls.read(), dt)
+      for (const { target, motion } of movingTargets) {
+        if (target.health) motion.update(monsterObstacles, dt)
+      }
       impact = combat?.update(player.position, combatTime)
     }
+    if (import.meta.env.DEV) debug?.update()
     heroView.update(player, dt, combat?.attackPose)
     if (combat) {
       for (const [id, target] of combat.targets) {
@@ -142,8 +159,18 @@ export function startGame(
     play() {
       playing = true
       camera.update(player.position, 1, true)
+      if (import.meta.env.DEV && combat && movingTargets.length) {
+        const targets = combat.targets
+        void import('../dev/monster-controls.ts').then(({ mountMonsterControls }) => {
+          if (!disposed) debug = mountMonsterControls(surface.parentElement!, world, targets)
+        })
+      }
     },
     dispose() {
+      if (import.meta.env.DEV) {
+        disposed = true
+        debug?.dispose()
+      }
       renderer.setAnimationLoop(null)
       document.removeEventListener('visibilitychange', resetClock)
       resizeObserver.disconnect()

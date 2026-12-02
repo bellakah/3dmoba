@@ -1,7 +1,7 @@
 import monsterAssets from './monster-assets.json' with { type: 'json' }
 
 export type Point = { x: number; z: number }
-export type Obstacle = Readonly<Point & { radius: number }>
+export type Obstacle = Readonly<Point & { radius: number; monsterId?: string }>
 export const minimumAttackInterval = 0.25
 
 export type CombatAttributes = Readonly<{
@@ -255,7 +255,7 @@ export function loadMap(source: unknown, catalog: unknown): MapContent {
       if (definition.kind !== 'prop' || definition.visual !== 'house'
         || !Number.isInteger(roof) || roof < 0 || roof > 0xffffff) invalid(`${field}.roof`)
     }
-    if (radius > 0) obstacles.push({ ...point, radius })
+    if (radius > 0) obstacles.push(definition.kind === 'monster' ? { ...point, radius, monsterId: key } : { ...point, radius })
     if (definition.kind === 'mining') {
       if (key !== targetId || miningTarget) invalid('o mapa atual aceita um único alvo de mineração')
       if (radius >= definition.rules.workRange) invalid(`${field}.raio alcança a área de trabalho`)

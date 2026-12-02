@@ -1,5 +1,11 @@
 # Histórico
 
+## Etapa 04.2 · Movimentação e animações de monstros
+
+- Ordens individuais de caminhada, corrida e parada em desenvolvimento.
+- Posição compartilhada por colisões, combate e renderização, com parada por obstáculo ou derrota.
+- Transições entre repouso, caminhada e corrida. Produção mantém os monstros em repouso.
+
 ## Etapa 04.1 · Fundação de monstros
 
 - Três Espectros da Trilha definidos em dados, com posições e vidas independentes.
