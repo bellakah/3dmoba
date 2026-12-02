@@ -48,30 +48,23 @@ h1 em { color: var(--gold); font-weight: 400; }
 .load-status progress { accent-color: var(--gold); width: 100%; margin-top: 12px; }
 #retry { border: 1px solid var(--gold); border-radius: 4px; padding: 8px 12px; background: var(--panel); color: inherit; }
 .hud { position: absolute; z-index: 2; right: max(24px, env(safe-area-inset-right)); bottom: max(60px, calc(env(safe-area-inset-bottom) + 52px)); width: min(268px, calc(100% - 30px)); border: 1px solid #e6c28782; border-radius: 10px; background: #142329f5; box-shadow: 0 10px 26px #10262e56; }
-.profile, .activity, .inventory { padding: 12px 15px; }
+.profile, .activity { padding: 12px 15px; }
 .profile { display: flex; align-items: center; gap: 10px; }
 .profile strong { display: block; font: 600 1.1rem Georgia, serif; }
-.profile span { color: #d5ddcd; font-size: 0.72rem; }
 .hero-emblem { width: 34px; height: 38px; display: grid; place-items: center; border: 1px solid #edbf80; border-radius: 3px 3px 9px 9px; background: #433c31; color: var(--gold); font: 1.3rem Georgia, serif; }
-.activity, .inventory { border-top: 1px solid #e6c28735; }
+.activity { border-top: 1px solid #e6c28735; }
 .panel-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .panel-row h2 { font: 600 1rem Georgia, serif; margin: 0; }
 .panel-row > span:nth-child(2) { color: var(--gold); font-size: 0.75rem; white-space: nowrap; }
-#activity-status { color: #d5ddcd; margin: 6px 0 4px; font-size: 0.77rem; line-height: 1.2; min-height: 1.2em; }
-#activity-progress { display: block; width: 100%; height: 9px; appearance: none; border: 0; border-radius: 7px; overflow: hidden; background: #324348; }
-#activity-progress::-webkit-progress-bar { background: #324348; }
-#activity-progress::-webkit-progress-value { background: #d8a96d; }
-#activity-progress::-moz-progress-bar { background: #d8a96d; }
 .activity-button { display: block; width: 100%; min-height: 42px; margin-top: 9px; border: 1px solid #ecc38c; border-radius: 5px; background: #edc58a; color: #211a14; font-size: 0.85rem; font-weight: 700; }
 .activity-button:hover:not(:disabled) { background: #ffda9d; }
 .activity-button:disabled { opacity: 0.5; cursor: default; }
-.resource { margin-top: 8px; color: #f0e7d4; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
-.resource i { display: inline-block; width: 9px; height: 9px; margin: 0 5px 0 2px; border-radius: 2px; transform: rotate(45deg); background: #db925d; }
-#save-warning { display: block; color: #ffb294; margin-top: 6px; }
-.mine-marker { position: absolute; z-index: 1; transform: translate(-50%, -100%); white-space: nowrap; min-height: 44px; color: #fff3db; font-weight: 650; font-size: 0.78rem; background: #172723ef; padding: 8px 12px; border: 1px solid #edbd86; border-radius: 6px; box-shadow: 0 5px 12px #17272366; }
-.mine-marker::after { content: ''; position: absolute; left: calc(50% - 4px); bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #172723; border-right: 1px solid #edbd86; border-bottom: 1px solid #edbd86; }
-.mine-marker:disabled { cursor: default; border-color: #d3bb9270; }
-.training-marker { border-color: #f1bc79; }
+.training-marker { position: absolute; z-index: 1; transform: translate(-50%, -100%); white-space: nowrap; min-height: 44px; color: #fff3db; font-weight: 650; font-size: 0.78rem; background: #172723ef; padding: 8px 12px; border: 1px solid #edbd86; border-radius: 6px; box-shadow: 0 5px 12px #17272366; }
+.training-marker::after { content: ''; position: absolute; left: calc(50% - 4px); bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #172723; border-right: 1px solid #edbd86; border-bottom: 1px solid #edbd86; }
+.training-marker:disabled { cursor: default; border-color: #d3bb9270; }
+.player-vitals { flex: 1; min-width: 0; }
+.player-vitals progress { accent-color: #9bb978; }
+.attack-button { display: none; }
 .training-marker[aria-pressed="true"] { background: #4c3528; color: #ffe2ad; }
 .target-vitals { align-items: center; margin-top: 8px; }
 .target-vitals progress { width: 100%; height: 8px; accent-color: #d88464; }
@@ -98,6 +91,7 @@ h1 em { color: var(--gold); font-weight: 400; }
 .playing { touch-action: none; }
 @media (any-pointer: coarse), (max-width: 550px), (max-width: 900px) and (max-height: 500px) {
   .keyboard { display: none; }
+  .attack-button { display: block; }
   .joystick { position: absolute; display: grid; place-items: center; left: max(22px, env(safe-area-inset-left)); bottom: max(22px, env(safe-area-inset-bottom)); width: 110px; height: 110px; border: 1px solid #fff4d773; border-radius: 100%; background: #142329aa; }
   .joystick span { width: 42px; height: 42px; pointer-events: none; border: 1px solid #f3ca88; border-radius: 100%; background: #d5ad6d9c; }
   .hud { width: min(244px, calc(100% - 132px)); right: max(14px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); }
@@ -108,9 +102,8 @@ h1 em { color: var(--gold); font-weight: 400; }
   .intro { background: linear-gradient(90deg, #101b20ed, #101b207d 75%), linear-gradient(0deg, #101b2088, transparent 50%); }
 }
 @media (max-width: 550px), (max-height: 470px) {
-  .profile { display: none; }
-  .activity, .inventory { padding: 9px 10px; }
-  .activity { border-top: 0; }
+  .activity { padding: 9px 10px; }
+  .profile { padding: 8px 10px; }
   .hud { width: min(220px, calc(100% - 123px)); }
   .joystick { left: max(14px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); width: 91px; height: 91px; }
 }

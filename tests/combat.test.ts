@@ -6,7 +6,6 @@ import { loadMap } from '../src/content/schema.ts'
 import { Combat, createCombatant, physicalDamage } from '../src/game/combat.ts'
 import { PlayerMotion } from '../src/game/movement.ts'
 
-const idle = { x: 0, z: 0, walk: false }
 const world = loadMap(map, catalog)
 const training = world.training!
 
@@ -35,64 +34,60 @@ test('rejects incompatible references and invalid combat attributes', () => {
   assert.throws(() => loadMap(map, { ...catalog, definitions }), /attackInterval/)
 })
 
-test('approaches the target, times impacts, defeats it once and resets it', () => {
+const near = { x: training.target.x, z: training.target.z - 1.6 }
+
+test('requires selection and range without moving the player', () => {
   const player = new PlayerMotion(world)
+  const spawn = { ...player.position }
   const fight = new Combat(training)
-  fight.start()
-  assert.equal(fight.active, false)
+  assert.equal(fight.attack(near), false)
   fight.select()
-  fight.start()
-  for (let frame = 0; frame < 30 && fight.mode === 'approaching'; frame++) fight.update(player, idle, 0.05, 0.05)
-  assert.equal(fight.mode, 'attacking')
-  assert.ok(Math.hypot(player.position.x - training.target.x, player.position.z - training.target.z) <= training.player.attributes.attackRange)
-  const impacts: Array<{ damage: number; defeated: boolean; tick: number }> = []
-  for (let tick = 1; tick <= 180; tick++) {
-    const impact = fight.update(player, idle, 0.05, 0.05)
-    if (impact) impacts.push({ ...impact, tick })
-  }
-  assert.equal(impacts.length, 5)
-  assert.ok(impacts.every(({ damage }) => damage === 12))
-  assert.equal(impacts[0].tick, 14)
-  assert.equal(impacts[1].tick - impacts[0].tick, 31)
-  assert.equal(impacts.filter(({ defeated }) => defeated).length, 1)
-  assert.equal(fight.mode, 'defeated')
-  assert.equal(fight.target.health, 0)
-  fight.resetTarget()
-  assert.equal(fight.mode, 'idle')
+  assert.equal(fight.attack(player.position), false)
+  assert.equal(fight.update(player.position, 30), undefined)
+  assert.deepEqual(player.position, spawn)
   assert.equal(fight.target.health, 60)
 })
 
-test('manual movement cancels combat and collision prevents an obstructed approach', () => {
-  const wall = { x: -2.6, z: 2.4, radius: 0.9 }
-  const player = new PlayerMotion({ ...world, obstacles: [...world.obstacles, wall] })
+test('applies exactly one timed impact per press and respects the interval', () => {
   const fight = new Combat(training)
   fight.select()
-  fight.start()
-  for (let step = 0; step < 60 && fight.active; step++) assert.equal(fight.update(player, idle, 0.05, 0.05), undefined)
-  assert.equal(fight.mode, 'blocked')
-  assert.ok(Math.hypot(player.position.x - wall.x, player.position.z - wall.z) >= wall.radius)
-  fight.start()
-  fight.update(player, { x: -1, z: 0, walk: false }, 0.05, 0.05)
-  assert.equal(fight.active, false)
-  assert.equal(fight.target.health, 60)
+  assert.equal(fight.attack(near), true)
+  assert.equal(fight.update(near, 0.6), undefined)
+  assert.equal(fight.attack(near), false)
+  assert.deepEqual(fight.update(near, 0.06), { damage: 12, defeated: false })
+  assert.ok(fight.attackPose!.phase > 0.42)
+  assert.equal(fight.update(near, 0.88), undefined)
+  assert.equal(fight.attack(near), false)
+  assert.equal(fight.update(near, 15), undefined)
+  assert.equal(fight.target.health, 48)
+  assert.equal(fight.attack(near), true)
+})
+
+test('cancels a pending impact on deselection and measures range again at impact', () => {
+  const fight = new Combat(training)
+  fight.select()
+  fight.attack(near)
   fight.deselect()
-  assert.equal(fight.selected, false)
+  fight.select()
+  assert.equal(fight.attack(near), false)
+  assert.equal(fight.update(near, 2), undefined)
+  assert.equal(fight.attack(near), true)
+  assert.equal(fight.update(world.spawn, 0.7), undefined)
+  assert.equal(fight.update(near, 1), undefined)
+  assert.equal(fight.target.health, 60)
 })
 
-test('loads initial health and limits the last impact to the remaining health', () => {
+test('limits finishing damage, blocks defeated targets and allows reset', () => {
   const definitions = catalog.definitions.map((entry) => entry.kind === 'training'
     ? { ...entry, initialHealth: 7 } : entry)
-  const custom = loadMap(map, { ...catalog, definitions })
-  const player = new PlayerMotion(custom)
-  player.position.x = training.target.x
-  player.position.z = training.target.z - 1.6
-  const fight = new Combat(custom.training!)
-  assert.equal(fight.target.health, 7)
+  const fight = new Combat(loadMap(map, { ...catalog, definitions }).training!)
   fight.select()
-  fight.start()
-  fight.update(player, idle, 0.05, 0.05)
-  fight.update(player, idle, 0.05, 0.25)
-  fight.update(player, idle, 0.05, 0.25)
-  assert.deepEqual(fight.update(player, idle, 0.05, 0.25), { damage: 7, defeated: true })
+  assert.equal(fight.target.health, 7)
+  assert.equal(fight.attack(near), true)
+  assert.deepEqual(fight.update(near, 2), { damage: 7, defeated: true })
   assert.equal(fight.target.health, 0)
+  assert.equal(fight.attack(near), false)
+  fight.resetTarget()
+  assert.equal(fight.target.health, 60)
+  assert.equal(fight.attack(near), true)
 })

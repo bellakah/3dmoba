@@ -15,7 +15,7 @@
 
 O raio base é multiplicado pela escala da instância. Raio zero indica objeto decorativo. As posições X/Z se referem ao solo. A meia largura e o meio comprimento delimitam uma região centrada na origem. O catálogo atual aceita as aparências `house`, `well`, `rock`, `tree` e `fern`. O alvo deve referenciar a única instância de mineração ativa no formato atual.
 
-Versões desconhecidas, IDs inválidos, duplicatas dentro do respectivo documento, referências ausentes, escala não positiva e posições fora dos limites geram diagnósticos antes da abertura. O carregador também verifica o formato dos números, alcance, duração e recompensas. O formato do save é independente, permanece na versão 1 e guarda apenas cobre e XP.
+Versões desconhecidas, IDs inválidos, duplicatas dentro do respectivo documento, referências ausentes, escala não positiva e posições fora dos limites geram diagnósticos antes da abertura. O carregador também verifica o formato dos números, alcance, duração e recompensas. O save experimental versão 1 guarda cobre e XP. A Etapa 03.1 não lê nem grava a chave legada. Os dados de mineração permanecem válidos, com a execução suspensa.
 
 O treino atual aceita uma instância `training`. A vida máxima é inteira positiva. Ataque, defesa e vida inicial são inteiros não negativos. A vida inicial é limitada pela máxima e assume a máxima quando omitida. O alcance deve ser positivo e o intervalo deve ser de pelo menos 0,25 s. Ao editar a posição e a escala do boneco, mantenha livre um ponto de aproximação dentro do alcance do jogador.
 

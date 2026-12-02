@@ -138,7 +138,6 @@ export function createVillage({ tree, fern, rock }: Assets, world: MapContent) {
 
   return {
     root,
-    marker: new Vector3(mining.x, 2.25 * scale, mining.z),
     shadowTarget: new Vector3(-4, 0, 0),
     dispose: () => stones.dispose(),
   }

@@ -19,7 +19,7 @@ Todos os itens desta tabela vêm de pacotes [Quaternius](https://quaternius.com/
 | Samambaia | Stylized Nature MegaKit · `glTF/Fern_1.gltf` | `public/assets/fern.glb` | Modelo estático decorativo |
 | Rocha | Stylized Nature MegaKit · `glTF/Rock_Medium_1.gltf` | `public/assets/rock.glb` | Modelo estático com colisão circular |
 
-As texturas de cor foram redimensionadas para até 512 px. Normal, rugosidade e oclusão usam materiais simplificados. O terreno, as casas, o poço, o caminho e os cristais de cobre são construídos em código. As definições e posições das entidades usam os [dados do mapa](MAP_SYSTEM.md). O cliente usa dez GLBs, incluindo os três recursos de combate sob CC0.
+As texturas de cor foram redimensionadas para até 512 px. Normal, rugosidade e oclusão usam materiais simplificados. O terreno, as casas, o poço, o caminho e os cristais de cobre são construídos em código. As definições e posições das entidades usam os [dados do mapa](MAP_SYSTEM.md). O cliente carrega oito GLBs. A picareta e a animação de coleta permanecem disponíveis no repositório para o experimento suspenso.
 
 ## Outros recursos locais
 

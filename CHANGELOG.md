@@ -1,5 +1,12 @@
 # Histórico
 
+## Etapa 03.1 · MMORPG tradicional
+
+- Combate básico por comando, com alcance e intervalo entre golpes.
+- HUD de vida e alvo, Espaço, Esc e botão de ataque móvel.
+- Atividades automáticas suspensas. Dados, save anterior e versões históricas preservados.
+- Roadmap oficial atualizado para desenvolvimento por etapas.
+
 ## Etapa 03 · Combate básico
 
 - Boneco de treino configurável no catálogo e posicionado pelo mapa da Vila da Aurora.

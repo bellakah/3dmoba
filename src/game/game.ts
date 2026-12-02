@@ -8,9 +8,7 @@ import { VillageCamera } from '../rendering/camera.ts'
 import { HeroView } from '../rendering/hero.ts'
 import { TrainingView } from '../rendering/training.ts'
 import { PlayerMotion } from './movement.ts'
-import { Mining, type MiningState } from './mining.ts'
-import { Combat, impactPhase, type CombatImpact } from './combat.ts'
-import type { LocalProgress } from './save.ts'
+import { Combat, type CombatImpact } from './combat.ts'
 
 export function startGame(
   surface: HTMLElement,
@@ -18,9 +16,7 @@ export function startGame(
   assets: Assets,
   world: MapContent,
   initialQuality: Quality,
-  local: LocalProgress,
-  renderHud: (state: MiningState, marker: Readonly<Vector3>, saved: boolean) => void,
-  renderCombat: (combat: Combat, marker: Readonly<Vector3>, impact?: CombatImpact) => void,
+  renderCombat: (combat: Combat, marker: Readonly<Vector3>, inRange: boolean, impact?: CombatImpact) => void,
   report: (fps: number) => void,
   onContextLost: () => void,
 ) {
@@ -30,14 +26,13 @@ export function startGame(
   scene.background = new Color(0xa8c1a1)
   scene.fog = new Fog(0xa8c1a1, 37, 77)
   const player = new PlayerMotion(world)
-  const mining = new Mining(world.miningTarget, local.progress, (progress) => local.write(progress))
   const combat = world.training && new Combat(world.training)
   const marker = new Vector3()
   let heroView: HeroView
   let stage: ReturnType<typeof createVillage>
   let training: TrainingView | undefined
   try {
-    heroView = new HeroView(assets, world.miningTarget.definition.rules.seconds)
+    heroView = new HeroView(assets)
     stage = createVillage(assets, world)
     if (world.training) training = new TrainingView(assets.dummy, world.training.target)
   } catch (error) {
@@ -63,13 +58,12 @@ export function startGame(
   let playing = false
   function selectTraining(): void {
     if (!playing || !combat) return
-    mining.stop()
     combat.select()
   }
   const raycaster = new Raycaster()
   const pointer = new Vector2()
   const pickTraining = (event: MouseEvent) => {
-    if (!playing || !training) return
+    if (!playing || !training || event.button !== 0) return
     const rect = renderer.domElement.getBoundingClientRect()
     pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2)
     raycaster.setFromCamera(pointer, camera.object)
@@ -100,7 +94,7 @@ export function startGame(
   setQuality(initialQuality)
   renderer.setAnimationLoop((milliseconds) => {
     const elapsed = lastTime && !document.hidden ? (milliseconds - lastTime) / 1000 : 0
-    const activityTime = Math.min(elapsed, 0.25)
+    const combatTime = Math.min(elapsed, 0.25)
     const dt = Math.min(elapsed, 0.05)
     lastTime = milliseconds
     sampledSeconds += elapsed
@@ -112,43 +106,22 @@ export function startGame(
     }
     let impact: CombatImpact | undefined
     if (playing && !document.hidden) {
-      const input = controls.read()
-      if (combat?.active) impact = combat.update(player, input, dt, activityTime)
-      else mining.update(player, input, dt, activityTime)
+      player.update(controls.read(), dt)
+      impact = combat?.update(player.position, combatTime)
     }
-    const state = mining.state(player.position)
-    const phase = impact?.defeated ? impactPhase : combat?.attackPhase
-    heroView.update(player, state.mode === 'mining' ? activityTime : dt, state.mode === 'mining', phase)
+    heroView.update(player, dt, combat?.attackPose)
     if (combat) training?.update(combat, impact, dt)
     camera.update(player.position, dt, playing)
     renderer.render(scene, camera.object)
-    if (playing) renderHud(state, marker.copy(stage.marker).project(camera.object), local.available)
-    if (playing && combat && training) renderCombat(combat, marker.copy(training.marker).project(camera.object), impact)
+    if (playing && combat && training) renderCombat(combat, marker.copy(training.marker).project(camera.object), combat.inRange(player.position), impact)
   })
 
   return {
     setQuality,
-    startMining() {
-      if (!playing || !mining.state(player.position).inRange) return
-      combat?.deselect()
-      mining.start(player.position)
-    },
-    stopMining() { mining.stop() },
     selectTraining,
     deselectTraining() { combat?.deselect() },
-    useTrainingAction() {
-      if (!playing || !combat?.selected) return
-      if (combat.active) {
-        combat.stop()
-        return
-      }
-      if (!combat.target.health) {
-        combat.resetTarget()
-        return
-      }
-      mining.stop()
-      combat.start()
-    },
+    attack() { if (playing && !document.hidden) combat?.attack(player.position) },
+    resetTraining() { combat?.resetTarget() },
     play() {
       playing = true
       camera.update(player.position, 1, true)

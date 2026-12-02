@@ -1,6 +1,7 @@
+import { bindings, combatKey } from './bindings.ts'
 import type { MoveInput } from '../game/movement.ts'
 
-const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'])
+const movementKeys = new Set(Object.values(bindings.movement).flat())
 
 export class Controls {
   private readonly keys = new Set<string>()
@@ -10,10 +11,18 @@ export class Controls {
   private touchZ = 0
   private readonly reading: MoveInput = { x: 0, z: 0, walk: false }
 
-  constructor(private readonly pad: HTMLElement, private readonly thumb: HTMLElement) {
+  constructor(private readonly pad: HTMLElement, private readonly thumb: HTMLElement, onCombatKey: (command: 'attack' | 'cancel') => void) {
     const options = { signal: this.abort.signal }
     window.addEventListener('keydown', (event) => {
-      if (!movementKeys.has(event.code) || event.target instanceof HTMLButtonElement || event.target instanceof HTMLSelectElement) return
+      const editing = event.target instanceof HTMLElement
+        && (event.target.isContentEditable || Boolean(event.target.closest('button, select, input, textarea, a, summary')))
+      if (event.code === bindings.cancel || (!editing && event.code === bindings.attack)) {
+        event.preventDefault()
+        const command = combatKey(event)
+        if (command) onCombatKey(command)
+        return
+      }
+      if (editing || !movementKeys.has(event.code)) return
       event.preventDefault()
       this.keys.add(event.code)
     }, options)
@@ -60,13 +69,13 @@ export class Controls {
   }
 
   read(): Readonly<MoveInput> {
-    const right = this.keys.has('KeyD') || this.keys.has('ArrowRight')
-    const left = this.keys.has('KeyA') || this.keys.has('ArrowLeft')
-    const down = this.keys.has('KeyS') || this.keys.has('ArrowDown')
-    const up = this.keys.has('KeyW') || this.keys.has('ArrowUp')
+    const right = bindings.movement.right.some((key) => this.keys.has(key))
+    const left = bindings.movement.left.some((key) => this.keys.has(key))
+    const down = bindings.movement.down.some((key) => this.keys.has(key))
+    const up = bindings.movement.up.some((key) => this.keys.has(key))
     this.reading.x = Number(right) - Number(left)
     this.reading.z = Number(down) - Number(up)
-    this.reading.walk = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')
+    this.reading.walk = bindings.movement.walk.some((key) => this.keys.has(key))
     if (!this.reading.x && !this.reading.z) {
       this.reading.x = this.touchX
       this.reading.z = this.touchZ
