@@ -1,6 +1,6 @@
 # Desenvolvimento do 3dmoba
 
-Destruição Arcana é um mini-MOBA 3D de fantasia para navegador. O projeto usa Three.js, TypeScript, Vite, HTML, CSS, Node.js, Git e GitHub Pages.
+Destruição Arcana é um RPG idle 3D de fantasia para navegador, com evolução planejada para MMORPG. O projeto usa Three.js, TypeScript, Vite, HTML, CSS, Node.js, Git e GitHub Pages.
 
 ## Comece por aqui
 
@@ -14,11 +14,12 @@ Destruição Arcana é um mini-MOBA 3D de fantasia para navegador. O projeto usa
 | Local | Conteúdo |
 | --- | --- |
 | `src/main.ts`, `index.html`, `src/style.css` | Inicialização, menus e HUD |
-| `src/config.ts` | Parâmetros da arena, herói, câmera e gráficos |
+| `src/config.ts` | Parâmetros da vila, herói, câmera, mineração e gráficos |
 | `src/game/movement.ts` | Movimento, rotação e colisões |
 | `src/game/game.ts` | Loop, iluminação, redimensionamento e ciclo de vida |
 | `src/input/controls.ts` | Teclado e joystick |
-| `src/rendering/` | Modelos, animação, arena e câmera |
+| `src/game/mining.ts`, `src/game/save.ts` | Atividade de mineração e persistência local |
+| `src/rendering/` | Modelos, animação, vila e câmera |
 | `public/assets/` | Modelos selecionados do cliente |
 | `3dassets/` | ZIPs de origem locais, ignorados pelo Git |
 | `tests/` | Testes Node |

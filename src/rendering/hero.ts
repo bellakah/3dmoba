@@ -1,17 +1,17 @@
 import { AnimationMixer, Bone, Group, Mesh, Quaternion, RingGeometry, MeshBasicMaterial, DoubleSide, SkinnedMesh } from 'three'
-import { hero } from '../config.ts'
+import { hero, mining as miningConfig } from '../config.ts'
 import type { Motion, PlayerMotion } from '../game/movement.ts'
 import { type Assets, normalizeModel } from './assets.ts'
 
-const clips = { idle: 'Idle_Loop', walk: 'Walk_Loop', run: 'Jog_Fwd_Loop' }
+type Pose = Motion | 'mine'
 
 export class HeroView {
   readonly root = new Group()
   private readonly mixer: AnimationMixer
   private readonly actions
-  private playing: Motion = 'idle'
+  private playing: Pose = 'idle'
 
-  constructor({ ranger, sword, locomotion }: Assets) {
+  constructor({ ranger, pickaxe, locomotion, mining }: Assets) {
     const model = ranger.scene
     model.traverse((object) => {
       if (object instanceof Mesh) {
@@ -30,21 +30,24 @@ export class HeroView {
 
     const hand = model.getObjectByName('hand_r')
     if (!(hand instanceof Bone)) throw new Error('O modelo do herói precisa do osso hand_r.')
-    sword.scene.position.set(-0.04, 0.09, 0.015)
-    sword.scene.rotation.set(Math.PI / 2, 0, -0.16)
-    sword.scene.scale.setScalar(0.82)
-    hand.add(sword.scene)
+    this.tool = pickaxe.scene
+    this.tool.position.set(-0.04, 0.04, 0.02)
+    this.tool.rotation.set(Math.PI / 2, 0, -0.16)
+    this.tool.scale.setScalar(1.12)
+    this.tool.visible = false
+    this.tool.traverse((object) => { if (object instanceof Mesh) object.castShadow = true })
+    hand.add(this.tool)
 
     this.mixer = new AnimationMixer(model)
-    const action = (motion: Motion) => {
-      const source = locomotion.animations.find((clip) => clip.name === clips[motion])
-      if (!source) throw new Error(`Animação ausente: ${clips[motion]}.`)
+    const action = (library: Assets['mining'], name: string) => {
+      const source = library.animations.find((clip) => clip.name === name)
+      if (!source) throw new Error(`Animação ausente: ${name}.`)
       const clip = source.clone()
       const frame = new Quaternion()
       const offset = new Quaternion()
       for (const track of clip.tracks) {
         const name = track.name.slice(0, track.name.lastIndexOf('.'))
-        const from = locomotion.scene.getObjectByName(name)
+        const from = library.scene.getObjectByName(name)
         const to = model.getObjectByName(name)
         if (!from || !(to instanceof Bone)) throw new Error(`Rig incompatível no osso ${name}.`)
         offset.copy(to.quaternion).multiply(from.quaternion.clone().invert())
@@ -54,20 +57,29 @@ export class HeroView {
       }
       return this.mixer.clipAction(clip)
     }
-    this.actions = { idle: action('idle'), walk: action('walk'), run: action('run') }
+    this.actions = {
+      idle: action(locomotion, 'Idle_Loop'),
+      walk: action(locomotion, 'Walk_Loop'),
+      run: action(locomotion, 'Jog_Fwd_Loop'),
+      mine: action(mining, 'TreeChopping_Loop').setDuration(miningConfig.seconds),
+    }
     this.actions.idle.play()
     this.mixer.update(0)
   }
 
-  update(player: PlayerMotion, dt: number): void {
+  private readonly tool: Assets['pickaxe']['scene']
+
+  update(player: PlayerMotion, dt: number, mining: boolean): void {
     this.root.position.set(player.position.x, 0.018, player.position.z)
     this.root.rotation.y = player.facing
-    if (this.playing !== player.motion) {
-      const next = this.actions[player.motion]
+    const pose: Pose = mining ? 'mine' : player.motion
+    this.tool.visible = mining
+    if (this.playing !== pose) {
+      const next = this.actions[pose]
       const previous = this.actions[this.playing]
       next.reset().play()
       previous.crossFadeTo(next, hero.animationFade, false)
-      this.playing = player.motion
+      this.playing = pose
     }
     this.mixer.update(dt)
   }

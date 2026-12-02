@@ -1,5 +1,12 @@
 # Cliente do jogo
 
-`main.ts` inicia os controles, carrega os modelos e liga os elementos da interface. `config.ts` guarda parâmetros ajustáveis. `game/movement.ts` tem a simulação de movimento sem Three.js e `game/game.ts` mantém o loop e conecta entrada, cena e câmera.
+`main.ts` inicia o jogo e liga o HUD. `config.ts` contém posições, alcances e recompensas.
 
-`input/` traduz eventos de teclado e toque. `rendering/` responde pelo carregador GLB, animação, arena e câmera. Mantenha as regras de movimento em `game/` e apresente as mudanças em `rendering/`. Veja [Arquitetura](../docs/ARCHITECTURE.md) para o fluxo entre módulos.
+- `game/movement.ts` resolve movimento e colisões.
+- `game/mining.ts` simula a atividade e calcula recompensas.
+- `game/save.ts` conserva inventário e XP.
+- `game/game.ts` coordena a atualização e conecta simulação e cena.
+- `input/` traduz teclado e toque.
+- `rendering/` carrega os GLBs e desenha vila, personagem e câmera.
+
+Veja a [arquitetura](../docs/ARCHITECTURE.md) para responsabilidades e ciclo de execução.

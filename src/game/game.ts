@@ -1,37 +1,43 @@
-import { Color, DirectionalLight, Fog, HemisphereLight, PCFShadowMap, Scene, WebGLRenderer } from 'three'
+import { Color, DirectionalLight, Fog, HemisphereLight, PCFShadowMap, Scene, Vector3, WebGLRenderer } from 'three'
 import { graphics, type Quality } from '../config.ts'
 import type { Controls } from '../input/controls.ts'
-import { createArena } from '../rendering/arena.ts'
+import { createVillage } from '../rendering/village.ts'
 import { disposeObjects, type Assets } from '../rendering/assets.ts'
-import { ArenaCamera } from '../rendering/camera.ts'
+import { VillageCamera } from '../rendering/camera.ts'
 import { HeroView } from '../rendering/hero.ts'
 import { PlayerMotion } from './movement.ts'
+import { Mining, type MiningState } from './mining.ts'
+import type { LocalProgress } from './save.ts'
 
 export function startGame(
   surface: HTMLElement,
   controls: Controls,
   assets: Assets,
   initialQuality: Quality,
+  local: LocalProgress,
+  renderHud: (state: MiningState, marker: Readonly<Vector3>, saved: boolean) => void,
   report: (fps: number) => void,
   onContextLost: () => void,
 ) {
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.shadowMap.type = PCFShadowMap
   const scene = new Scene()
-  scene.background = new Color(0x274d53)
-  scene.fog = new Fog(0x274d53, 40, 94)
+  scene.background = new Color(0xa8c1a1)
+  scene.fog = new Fog(0xa8c1a1, 37, 77)
   const player = new PlayerMotion()
+  const mining = new Mining(local.progress, (progress) => local.write(progress))
+  const marker = new Vector3()
   let heroView: HeroView
-  let stage: ReturnType<typeof createArena>
+  let stage: ReturnType<typeof createVillage>
   try {
     heroView = new HeroView(assets)
-    stage = createArena(assets)
+    stage = createVillage(assets)
   } catch (error) {
     renderer.dispose()
     throw error
   }
-  const camera = new ArenaCamera()
-  const sunlight = new DirectionalLight(0xffe2ad, 2.15)
+  const camera = new VillageCamera()
+  const sunlight = new DirectionalLight(0xffe2ad, 1.95)
   sunlight.position.set(-22, 31, 16)
   sunlight.target.position.copy(stage.shadowTarget)
   sunlight.shadow.camera.left = -27
@@ -41,15 +47,16 @@ export function startGame(
   sunlight.shadow.camera.far = 85
   sunlight.shadow.mapSize.set(1024, 1024)
   sunlight.shadow.normalBias = 0.07
-  scene.add(sunlight, sunlight.target, new HemisphereLight(0xc6f0fa, 0x767650, 1.8))
+  scene.add(sunlight, sunlight.target, new HemisphereLight(0xdaedfa, 0x85926c, 1.65))
   scene.add(stage.root, heroView.root)
   surface.append(renderer.domElement)
 
   let playing = false
   let lastTime = 0
-  let totalTime = 0
   let sampledSeconds = 0
   let frames = 0
+  const resetClock = () => { lastTime = 0 }
+  document.addEventListener('visibilitychange', resetClock)
   renderer.domElement.addEventListener('webglcontextlost', onContextLost)
   const resize = () => {
     const { clientWidth: width, clientHeight: height } = surface
@@ -68,10 +75,10 @@ export function startGame(
   resizeObserver.observe(surface)
   setQuality(initialQuality)
   renderer.setAnimationLoop((milliseconds) => {
-    const elapsed = lastTime ? (milliseconds - lastTime) / 1000 : 0
+    const elapsed = lastTime && !document.hidden ? (milliseconds - lastTime) / 1000 : 0
+    const activityTime = Math.min(elapsed, 0.25)
     const dt = Math.min(elapsed, 0.05)
     lastTime = milliseconds
-    totalTime += dt
     sampledSeconds += elapsed
     frames++
     if (sampledSeconds >= 0.5) {
@@ -79,21 +86,25 @@ export function startGame(
       sampledSeconds = 0
       frames = 0
     }
-    if (playing) player.update(controls.read(), dt)
-    heroView.update(player, dt)
-    stage.update(totalTime)
+    if (playing && !document.hidden) mining.update(player, controls.read(), dt, activityTime)
+    const state = mining.state(player.position)
+    heroView.update(player, state.mode === 'mining' ? activityTime : dt, state.mode === 'mining')
     camera.update(player.position, dt, playing)
     renderer.render(scene, camera.object)
+    if (playing) renderHud(state, marker.copy(stage.marker).project(camera.object), local.available)
   })
 
   return {
     setQuality,
+    startMining() { if (playing) mining.start(player.position) },
+    stopMining() { mining.stop() },
     play() {
       playing = true
       camera.update(player.position, 1, true)
     },
     dispose() {
       renderer.setAnimationLoop(null)
+      document.removeEventListener('visibilitychange', resetClock)
       resizeObserver.disconnect()
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost)
       renderer.domElement.remove()

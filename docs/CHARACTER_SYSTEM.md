@@ -1,0 +1,9 @@
+# Personagens e equipamentos
+
+Kael usa o patrulheiro masculino completo de Modular Character Outfits. Seu rig de 65 ossos é a referência da v0.0.1. O motor ajusta as rotações das bibliotecas UAL1 e UAL2 à pose de repouso do patrulheiro. Os testes conferem todos os alvos de animação e a existência de `hand_r`.
+
+| ID | Modelo | Categoria e slot | Rig e encaixe | Material | Licença | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| `bronze-pickaxe` | `public/assets/pickaxe.glb` | Ferramenta, mão direita | Rígido, `hand_r` do patrulheiro | Atlas do Fantasy Props | CC0 1.0 | Visível durante a mineração |
+
+A v0.0.2 poderá definir slots para elmo, tronco, pernas, luvas, botas, ombreiras, arma, escudo, mochila, ferramenta e acessórios. Partes rígidas usam pontos de conexão e transformações por item. Partes deformáveis precisam de validação de pesos, matrizes de bind e partes do corpo a ocultar. Variantes de material podem reutilizar a geometria. A auditoria de pose está em [estado do desenvolvimento](DEVELOPMENT_STATUS.md).

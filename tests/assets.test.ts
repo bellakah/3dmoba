@@ -15,22 +15,29 @@ function readModel(name: string) {
   return { bytes: bytes.length, json }
 }
 
-test('ships six self-contained GLBs under the initial payload target', () => {
-  const bytes = ['ranger', 'locomotion', 'sword', 'tree', 'fern', 'rock'].reduce((sum, file) => sum + readModel(file).bytes, 0)
+test('ships seven self-contained GLBs under the initial payload target', () => {
+  const bytes = ['ranger', 'locomotion', 'pickaxe', 'mining', 'tree', 'fern', 'rock'].reduce((sum, file) => sum + readModel(file).bytes, 0)
   assert.ok(bytes < 20_000_000)
 })
 
-test('hero has a sword socket and all required locomotion targets', () => {
+test('ranger has a pickaxe socket and all animation targets', () => {
   const ranger = readModel('ranger').json
   const locomotion = readModel('locomotion').json
+  const mining = readModel('mining').json
+  const pickaxe = readModel('pickaxe').json
   const joints = new Set(ranger.skins.flatMap((skin: { joints: number[] }) => skin.joints.map((index) => ranger.nodes[index].name)))
   assert.ok(joints.has('hand_r'))
   assert.deepEqual(locomotion.animations.map((clip: { name: string }) => clip.name), ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop'])
-  for (const clip of locomotion.animations) {
-    assert.ok(clip.channels.length > 0)
-    for (const { target } of clip.channels) {
-      assert.equal(target.path, 'rotation')
-      assert.ok(joints.has(locomotion.nodes[target.node].name))
+  assert.equal(mining.animations[0].name, 'TreeChopping_Loop')
+  assert.equal(pickaxe.nodes[0].name, 'Pickaxe_Bronze')
+  assert.equal(pickaxe.skins, undefined)
+  for (const library of [locomotion, mining]) {
+    for (const clip of library.animations) {
+      assert.ok(clip.channels.length > 0)
+      for (const { target } of clip.channels) {
+        assert.equal(target.path, 'rotation')
+        assert.ok(joints.has(library.nodes[target.node].name))
+      }
     }
   }
 })

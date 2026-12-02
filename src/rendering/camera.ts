@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Vector3 } from 'three'
 import { cameraView, type Point } from '../config.ts'
 
-export class ArenaCamera {
+export class VillageCamera {
   readonly object = new PerspectiveCamera(cameraView.fov, 1, 0.1, 140)
   private readonly target = new Vector3()
   private readonly focus = new Vector3()
@@ -19,8 +19,8 @@ export class ArenaCamera {
       const zoom = this.object.aspect < 1 ? 1.12 : 1
       this.object.position.set(this.focus.x, cameraView.height * zoom, this.focus.z + cameraView.distance * zoom)
     } else {
-      this.focus.set(-2, 0, 0)
-      this.object.position.set(22, 27, 28)
+      this.focus.set(-4, 0, -2)
+      this.object.position.set(14, 29, 25)
     }
     this.object.lookAt(this.focus)
   }

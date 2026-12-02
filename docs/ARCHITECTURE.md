@@ -1,14 +1,15 @@
 # Arquitetura do cliente
 
-O cliente usa Vite com caminho base relativo e Three.js com renderização WebGL 2. `main.ts` coordena carregamento, interface e ciclo de vida. Após os seis modelos carregarem, `startGame` constrói a cena e apresenta a arena atrás do menu.
+O cliente mantém Three.js, TypeScript, Vite e GitHub Pages. O caminho base relativo permite que HTML, CSS, JS e GLBs funcionem no subdiretório do projeto.
 
-| Camada | Responsabilidade |
+| Camada | Arquivo e responsabilidade |
 | --- | --- |
-| Entrada | `Controls` retorna `{ x, z, walk }` a partir de teclado ou joystick |
-| Simulação | `PlayerMotion` recebe entrada e delta, resolve movimento e colisões em X/Z e informa posição, direção e estado de locomoção |
-| Renderização | `HeroView` aplica o estado à pose, `ArenaCamera` suaviza o acompanhamento e `createArena` instancia o terreno e a decoração |
-| Interface | DOM controla inicialização, configurações, HUD, FPS e recuperação de erros |
+| Entrada | `src/input/controls.ts` lê teclado e joystick |
+| Movimento | `src/game/movement.ts` resolve velocidade, giro e colisões em X/Z |
+| Atividade | `src/game/mining.ts` controla aproximação, ciclos e recompensas |
+| Persistência | `src/game/save.ts` lê e grava o inventário e XP em armazenamento local |
+| Renderização | `src/rendering/village.ts`, `hero.ts` e `camera.ts` representam o mundo, a pose e o acompanhamento |
+| Coordenação | `src/game/game.ts` conecta o loop, iluminação, projeção do marcador e ciclo de vida |
+| Interface | `src/main.ts`, `index.html` e `src/style.css` ligam carregamento, HUD e ações |
 
-A simulação limita o delta a 50 ms para reduzir saltos após inatividade e simplificar as colisões. O cliente usa instancing no piso e na mureta, materiais compartilhados e texturas embutidas nos GLBs. O loop reaproveita vetores e o objeto de entrada. O descarte remove listeners, canvas, mixer, texturas e geometrias.
-
-Para adicionar um obstáculo, declare o centro e raio em `src/config.ts` e sincronize sua representação em `src/rendering/arena.ts`. Para substituir o herói, confira a orientação do modelo, os alvos das animações, o encaixe da arma e os testes de assets.
+A simulação de posição limita o passo a 50 ms e a atividade limita o tempo contabilizado por quadro a 250 ms. Ocultar a aba pausa a contagem. Equipamentos, progressão, combate e economia devem manter dados independentes da cena, de forma que o backend possa assumir cálculos autoritativos. GitHub Pages hospeda o cliente estático. Contas, banco de dados e servidor entram em infraestrutura própria.

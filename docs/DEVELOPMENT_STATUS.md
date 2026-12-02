@@ -1,16 +1,17 @@
 # Estado do desenvolvimento
 
-**Versão publicada** v0.0.1.
+A [branch de segurança](https://github.com/bellakah/3dmoba/tree/backup-moba-v0.0.1) preserva o MOBA funcional em `b2e5ae6`. O checkout local tem os arquivos da versão publicada e começou a tarefa sem commits nem remoto configurado. O GitHub continua sendo a referência do histórico.
 
-- Arena, Kael, locomoção, câmera, obstáculos, teclado, joystick e HUD implementados.
-- Seis testes automatizados passaram no Node, cobrindo movimento, colisões e integridade dos GLBs.
-- Seis GLBs da Quaternius sob CC0 selecionados. O campo de treino usa 2,78 MB de modelos.
-- Última tarefa concluída: publicação do [campo de treino](https://bellakah.github.io/3dmoba/).
-- O [GitHub Actions](https://github.com/bellakah/3dmoba/actions/runs/46923636975) executou instalação limpa, testes, verificação de tipos, build e deploy. O build local ocupa cerca de 3,4 MB antes de compressão HTTP.
-- No URL público, os modelos carregaram e Kael se moveu pelo teclado e pelo joystick. O teste cobriu câmera, HUD, troca de qualidade, contador de FPS e janela horizontal de 844 × 390, sem erros ou avisos no console durante a sessão.
-- A janela de 844 × 390 emula dimensões móveis com ponteiro de desktop. Faltam teste de toque em aparelho físico e medição de FPS sustentado em hardware representativo.
-- O commit e a publicação foram feitos pelo GitHub. A configuração Git da pasta local estava protegida contra escrita neste ambiente.
+## Auditoria da transformação
 
-Arquivos principais da versão: `src/game/movement.ts`, `src/rendering/hero.ts`, `src/rendering/arena.ts`, `src/input/controls.ts` e `.github/workflows/pages.yml`.
+- Reutilizar Vite, Three.js, TypeScript, o workflow de Pages, a inicialização com recuperação de WebGL, a câmera inclinada, o movimento com colisão, teclado e joystick.
+- Substituir bases, cristais, acampamentos e vida demonstrativa por uma vila, um veio de cobre e indicadores reais de atividade, mineração e inventário.
+- Reutilizar o patrulheiro, locomoção, árvore, samambaia e rocha. O catálogo registra as origens dos oito pacotes locais. O kit Medieval Village oferece peças de construção, o Fantasy Props inclui picareta de bronze e a UAL2 inclui um golpe de ferramenta reaproveitável.
+- Os 65 nomes e pais dos ossos coincidem entre o patrulheiro, os braços modulares e o corpo masculino Universal Base. Os braços têm as mesmas transformações de repouso do patrulheiro. No corpo Universal Base, 56 ossos divergem em pelo menos uma transformação exportada. O encaixe rígido em `hand_r` já é viável. A combinação de malhas deformáveis ainda exige validação de bind pose, proporções e sobreposição.
+- A fundação usa o patrulheiro já vestido. Trocas de armadura e personalização entram na v0.0.2.
 
-A próxima versão do roadmap é v0.0.2, multiplayer autoritativo, após autorização.
+## Fundação do RPG idle
+
+- Vila 3D, tecla e joystick, veio interativo, aproximação direta, mineração, picareta, inventário, XP e salvamento local implementados.
+- Nove testes Node cobrem movimento, obstáculos, GLBs, alvos de animação, encaixe de ferramenta, ciclos de coleta, cancelamento, alcance e recuperação do inventário.
+- O ciclo roda na aba aberta e visível. O protótipo usa armazenamento do navegador. A integração com contas e a progressão offline estão previstas na v0.0.5.

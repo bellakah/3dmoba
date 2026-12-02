@@ -10,22 +10,23 @@ Todos os itens desta tabela vêm de pacotes [Quaternius](https://quaternius.com/
 | --- | --- | --- | --- |
 | Patrulheiro masculino | Modular Character Outfits · `Exports/glTF (Godot-Unreal)/Outfits/Male_Ranger.gltf` | `public/assets/ranger.glb` | Rig com `hand_r`. Usa rotações da UAL1 ajustadas às rotações de repouso do patrulheiro |
 | Idle, Walk e Run | Universal Animation Library · `Unreal-Godot/UAL1_Standard.glb` | `public/assets/locomotion.glb` | `Idle_Loop`, `Walk_Loop`, `Jog_Fwd_Loop`. Somente rotações, sem translação de raiz |
-| Espada de bronze | Fantasy Props MegaKit · `Exports/glTF/Sword_Bronze.gltf` | `public/assets/sword.glb` | Modelo estático anexado a `hand_r` |
+| Picareta de bronze | Fantasy Props MegaKit · `Exports/glTF/Pickaxe_Bronze.gltf` | `public/assets/pickaxe.glb` | Modelo rígido anexado a `hand_r`. Usa o atlas já preparado para a espada do MOBA |
+| Golpe de ferramenta | Universal Animation Library 2 · `Unreal-Godot/UAL2_Standard.glb` | `public/assets/mining.glb` | Rotações de `TreeChopping_Loop` adaptadas ao rig e ao ciclo da mineração |
 | Árvore | Stylized Nature MegaKit · `glTF/CommonTree_1.gltf` | `public/assets/tree.glb` | Modelo estático com colisão no tronco |
 | Samambaia | Stylized Nature MegaKit · `glTF/Fern_1.gltf` | `public/assets/fern.glb` | Modelo estático decorativo |
 | Rocha | Stylized Nature MegaKit · `glTF/Rock_Medium_1.gltf` | `public/assets/rock.glb` | Modelo estático com colisão circular |
 
-As texturas de cor foram redimensionadas para até 512 px. Normal, rugosidade e oclusão usam materiais simplificados. O terreno, os caminhos, o brasão, os pedestais e os cristais são construídos em código. Os seis GLBs totalizam 2.782.452 bytes.
+As texturas de cor foram redimensionadas para até 512 px. Normal, rugosidade e oclusão usam materiais simplificados. O terreno, as casas, o poço, o caminho e os cristais de cobre são construídos em código.
 
 ## Outros recursos locais
 
 | ZIP no diretório `3dassets/` | Categoria e formato | Licença | Animações e estado |
 | --- | --- | --- | --- |
 | `Characters - Fantasy Races Kit[Standard].zip` | Duas variantes de elfo e duas de orc, GLB/FBX | QAL v1.0 | Rig próprio auditado no GLB. Arquivos reservados para uso local. A licença restringe redistribuição como assets |
-| `Fantasy Props MegaKit[Standard].zip` | 94 props, glTF/FBX/OBJ | CC0 1.0 | Espada selecionada. Demais modelos permanecem locais |
-| `Medieval Village MegaKit[Standard].zip` | 176 peças de construção, glTF/FBX/OBJ | CC0 1.0 | Modelos estáticos disponíveis para futuras arenas |
+| `Fantasy Props MegaKit[Standard].zip` | 94 props, glTF/FBX/OBJ | CC0 1.0 | Picareta selecionada. A espada permanece no backup do MOBA |
+| `Medieval Village MegaKit[Standard].zip` | 176 peças de construção, glTF/FBX/OBJ | CC0 1.0 | Peças estáticas disponíveis para expansão da vila |
 | `Modular Character Outfits - Fantasy[Standard].zip` | 24 glTF e equivalentes FBX entre trajes e peças | CC0 1.0 | Traje completo do patrulheiro masculino selecionado. Outros trajes a validar |
 | `Stylized Nature MegaKit[Standard].zip` | 68 modelos de vegetação e pedras, glTF/FBX/OBJ | CC0 1.0 | Três modelos estáticos selecionados |
 | `Universal Animation Library[Standard].zip` | GLBs e FBXs com e sem root motion | CC0 1.0 | Três clipes selecionados da versão sem root motion |
-| `Universal Animation Library 2[Standard].zip` | GLB/FBX e fonte Blender | CC0 1.0 | Clipes como `Idle_Shield_Loop` e `Walk_Carry_Loop`. Sem uso nesta versão |
+| `Universal Animation Library 2[Standard].zip` | GLB/FBX e fonte Blender | CC0 1.0 | Rotações de `TreeChopping_Loop` selecionadas para mineração |
 | `Universal Base Characters[Standard].zip` | Corpos e cabelos, glTF/FBX | CC0 1.0 | Corpos rigados e peças modulares. Sem uso nesta versão |

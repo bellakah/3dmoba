@@ -6,4 +6,4 @@ O job de build instala dependências com `npm ci`, executa os testes e chama `np
 
 A opção `base: './'` do Vite e `import.meta.env.BASE_URL` no carregador mantêm JS, CSS e GLBs relativos à página. O cliente está em [bellakah.github.io/3dmoba](https://bellakah.github.io/3dmoba/).
 
-Após o deploy, confirme o resultado em [Actions](https://github.com/bellakah/3dmoba/actions). Abra o URL do ambiente, aguarde os seis GLBs, clique em **Jogar**, teste os controles e confira o console.
+Após o deploy, confirme o resultado em [Actions](https://github.com/bellakah/3dmoba/actions). Abra o URL do ambiente, aguarde os sete GLBs e clique em **Entrar na vila**. Teste controles, mineração até a primeira recompensa, interrupção e recarga da página. Confira o console em desktop e emulação móvel.

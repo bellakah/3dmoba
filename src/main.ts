@@ -1,7 +1,9 @@
 import { version } from '../package.json'
-import { hero, type Quality } from './config.ts'
+import { hero, mining, type Quality } from './config.ts'
 import { Controls } from './input/controls.ts'
 import { startGame } from './game/game.ts'
+import type { MiningState } from './game/mining.ts'
+import { LocalProgress } from './game/save.ts'
 import { disposeObjects, loadAssets } from './rendering/assets.ts'
 import './style.css'
 
@@ -20,18 +22,54 @@ const fpsLabel = element<HTMLOutputElement>('fps')
 const loading = element('loading')
 const progress = element<HTMLProgressElement>('progress')
 const status = element('status')
+const mine = element<HTMLButtonElement>('mine')
+const marker = element<HTMLButtonElement>('mine-marker')
+const activity = element('activity-status')
+const activityProgress = element<HTMLProgressElement>('activity-progress')
+const inventory = element<HTMLOutputElement>('copper')
+const level = element('mining-level')
+const xp = element('mining-xp')
+const saveWarning = element('save-warning')
+const local = new LocalProgress(() => window.localStorage)
 const controls = new Controls(element('joystick'), element('thumb'))
 quality.value = matchMedia('(pointer: coarse)').matches ? 'low' : 'high'
 let game: ReturnType<typeof startGame> | undefined
+let lastState: MiningState | undefined
 let fps = 0
 
 element('version').textContent = `v${version}`
 element('hero-name').textContent = hero.name
 element('hero-title').textContent = hero.title
-const health = element<HTMLMeterElement>('health')
-health.min = 0
-health.max = health.value = hero.health
-element('health-value').textContent = `${hero.health} / ${hero.health}`
+
+const idleStatus = (state: MiningState) => {
+  if (state.blocked) return 'Caminho bloqueado. Aproxime-se por outro lado.'
+  return state.inRange ? 'Veio de cobre ao alcance.' : 'Aproxime-se do veio de cobre.'
+}
+
+const activityLabels = { approaching: 'Indo até o veio…', mining: 'Extraindo cobre…' }
+
+function renderHud(state: MiningState, point: { x: number; y: number; z: number }, saved: boolean): void {
+  const active = state.mode !== 'idle'
+  if (!lastState || lastState.mode !== state.mode || lastState.inRange !== state.inRange || lastState.blocked !== state.blocked) {
+    activity.textContent = state.mode === 'idle' ? idleStatus(state) : activityLabels[state.mode]
+    mine.textContent = active ? 'Interromper' : 'Minerar cobre'
+    mine.disabled = !active && !state.inRange
+  }
+  if (lastState?.fraction !== state.fraction) activityProgress.value = state.fraction
+  if (lastState?.copper !== state.copper) inventory.value = String(state.copper)
+  if (lastState?.xp !== state.xp) {
+    xp.textContent = `${state.xp} XP`
+    level.textContent = `Nv. ${1 + Math.floor(state.xp / mining.xpPerLevel)}`
+  }
+  saveWarning.hidden = saved
+  marker.disabled = !state.inRange
+  marker.hidden = active || point.z > 1 || Math.abs(point.x) > 0.88 || Math.abs(point.y) > 0.89
+  if (!marker.hidden) {
+    marker.style.left = `${(point.x + 1) * 50}%`
+    marker.style.top = `${(1 - point.y) * 50}%`
+  }
+  lastState = state
+}
 
 function setPlaying(playing: boolean): void {
   element('intro').hidden = playing
@@ -61,7 +99,7 @@ async function initialize(): Promise<void> {
   loading.hidden = false
   progress.hidden = false
   progress.value = 0
-  status.textContent = 'Carregando a arena…'
+  status.textContent = 'Carregando a vila…'
   retry.hidden = true
   let assets: Awaited<ReturnType<typeof loadAssets>> | undefined
   try {
@@ -70,15 +108,16 @@ async function initialize(): Promise<void> {
       progress.value = loaded
       status.textContent = `Carregando modelos · ${loaded}/${total}`
     })
-    game = startGame(element('surface'), controls, assets, quality.value as Quality, reportFps, () => {
-      fail('A conexão com a GPU foi interrompida. Tente iniciar a arena novamente.')
+    lastState = undefined
+    game = startGame(element('surface'), controls, assets, quality.value as Quality, local, renderHud, reportFps, () => {
+      fail('A conexão com a GPU foi interrompida. Tente abrir a vila novamente.')
     })
     loading.hidden = true
     play.disabled = false
   } catch (error) {
     if (assets) for (const asset of Object.values(assets)) disposeObjects(asset.scene)
     console.error('Falha ao iniciar Destruição Arcana', error)
-    fail('Não foi possível abrir a arena. Confira se o navegador suporta WebGL 2 e tente novamente.')
+    fail('Não foi possível abrir a vila. Confira se o navegador suporta WebGL 2 e tente novamente.')
   }
 }
 
@@ -91,6 +130,15 @@ play.addEventListener('click', () => {
   app.focus()
 })
 quality.addEventListener('change', () => game?.setQuality(quality.value as Quality))
+mine.addEventListener('click', () => {
+  if (lastState?.mode === 'idle') game?.startMining()
+  else game?.stopMining()
+  app.focus()
+})
+marker.addEventListener('click', () => {
+  game?.startMining()
+  app.focus()
+})
 fpsToggle.addEventListener('change', () => {
   fpsLabel.hidden = !fpsToggle.checked
   reportFps(fps)

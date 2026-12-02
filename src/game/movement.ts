@@ -1,4 +1,4 @@
-import { arena, hero, obstacles, type Point } from '../config.ts'
+import { village, hero, obstacles, type Point } from '../config.ts'
 
 export type Motion = 'idle' | 'walk' | 'run'
 export type MoveInput = Point & { walk: boolean }
@@ -14,7 +14,7 @@ function blocked(x: number, z: number): boolean {
 }
 
 export class PlayerMotion {
-  readonly position = { ...arena.spawn }
+  readonly position = { ...village.spawn }
   facing = Math.PI / 2
   motion: Motion = 'idle'
 
@@ -31,8 +31,8 @@ export class PlayerMotion {
     const factor = speed * dt / Math.max(1, strength)
     const previousX = this.position.x
     const previousZ = this.position.z
-    const nextX = clamp(previousX + input.x * factor, arena.halfWidth - hero.radius)
-    const nextZ = clamp(previousZ + input.z * factor, arena.halfLength - hero.radius)
+    const nextX = clamp(previousX + input.x * factor, village.halfWidth - hero.radius)
+    const nextZ = clamp(previousZ + input.z * factor, village.halfLength - hero.radius)
 
     // Resolve each axis so the hero can slide along an obstacle.
     if (!blocked(nextX, previousZ)) this.position.x = nextX
