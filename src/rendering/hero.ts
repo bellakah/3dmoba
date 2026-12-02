@@ -3,7 +3,7 @@ import { hero } from '../config.ts'
 import type { Motion, PlayerMotion } from '../game/movement.ts'
 import { type Assets, normalizeModel } from './assets.ts'
 
-type Pose = Motion | 'mine'
+type Pose = Motion | 'mine' | 'attack'
 
 export class HeroView {
   readonly root = new Group()
@@ -11,7 +11,7 @@ export class HeroView {
   private readonly actions
   private playing: Pose = 'idle'
 
-  constructor({ ranger, pickaxe, locomotion, mining }: Assets, miningSeconds: number) {
+  constructor({ ranger, pickaxe, locomotion, mining, sword, combat }: Assets, miningSeconds: number) {
     const model = ranger.scene
     model.traverse((object) => {
       if (object instanceof Mesh) {
@@ -38,6 +38,14 @@ export class HeroView {
     this.tool.traverse((object) => { if (object instanceof Mesh) object.castShadow = true })
     hand.add(this.tool)
 
+    this.sword = sword.scene
+    this.sword.position.set(-0.04, 0.09, 0.015)
+    this.sword.rotation.set(Math.PI / 2, 0, -0.16)
+    this.sword.scale.setScalar(0.82)
+    this.sword.visible = false
+    this.sword.traverse((object) => { if (object instanceof Mesh) object.castShadow = true })
+    hand.add(this.sword)
+
     this.mixer = new AnimationMixer(model)
     const action = (library: Assets['mining'], name: string) => {
       const source = library.animations.find((clip) => clip.name === name)
@@ -62,24 +70,31 @@ export class HeroView {
       walk: action(locomotion, 'Walk_Loop'),
       run: action(locomotion, 'Jog_Fwd_Loop'),
       mine: action(mining, 'TreeChopping_Loop').setDuration(miningSeconds),
+      attack: action(combat, 'Sword_Attack'),
     }
     this.actions.idle.play()
     this.mixer.update(0)
   }
 
   private readonly tool: Assets['pickaxe']['scene']
+  private readonly sword: Assets['sword']['scene']
 
-  update(player: PlayerMotion, dt: number, mining: boolean): void {
+  update(player: PlayerMotion, dt: number, mining: boolean, attackPhase?: number): void {
     this.root.position.set(player.position.x, 0.018, player.position.z)
     this.root.rotation.y = player.facing
-    const pose: Pose = mining ? 'mine' : player.motion
+    const pose: Pose = attackPhase !== undefined ? 'attack' : mining ? 'mine' : player.motion
     this.tool.visible = mining
+    this.sword.visible = pose === 'attack'
     if (this.playing !== pose) {
       const next = this.actions[pose]
       const previous = this.actions[this.playing]
       next.reset().play()
       previous.crossFadeTo(next, hero.animationFade, false)
       this.playing = pose
+    }
+    if (attackPhase !== undefined) {
+      this.actions.attack.paused = true
+      this.actions.attack.time = attackPhase * this.actions.attack.getClip().duration
     }
     this.mixer.update(dt)
   }

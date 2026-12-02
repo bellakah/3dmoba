@@ -8,6 +8,8 @@ Destruição Arcana é um RPG idle 3D de fantasia para navegador. Na v0.0.1, exp
 
 Mova-se com **WASD**, as **setas** ou o **joystick virtual**. Selecione **Veio de cobre** no cenário ou **Minerar cobre** no painel quando estiver ao alcance. Kael se aproxima, equipa a picareta e minera. Use **Interromper** ou um comando de movimento para parar. Cobre e XP são recuperados no mesmo navegador.
 
+Para treinar combate, selecione o **Boneco de treino** e escolha **Atacar automaticamente**. Use **Interromper ataque** para parar e **Reiniciar boneco** para repetir após a derrota.
+
 ## Rodar no computador
 
 Use Node.js 22.18+ e um navegador com WebGL 2.

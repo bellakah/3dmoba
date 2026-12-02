@@ -18,7 +18,7 @@ test('resolves a configurable training placement and separates base and final at
   assert.equal(loaded.training?.target.x, 1.5)
   assert.equal(loaded.training?.target, loaded.entities.find(({ id }) => id === map.training.targetId))
   assert.ok(loaded.obstacles.some(({ x, z }) => x === loaded.training!.target.x && z === loaded.training!.target.z))
-  const player = createCombatant(training.player)
+  const player = createCombatant(training.player.attributes)
   player.final.maxHealth += 15
   assert.equal(player.base.maxHealth, 100)
   assert.equal(player.health, 100)
@@ -44,7 +44,7 @@ test('approaches the target, times impacts, defeats it once and resets it', () =
   fight.start()
   for (let frame = 0; frame < 30 && fight.mode === 'approaching'; frame++) fight.update(player, idle, 0.05, 0.05)
   assert.equal(fight.mode, 'attacking')
-  assert.ok(Math.hypot(player.position.x - training.target.x, player.position.z - training.target.z) <= training.player.attackRange)
+  assert.ok(Math.hypot(player.position.x - training.target.x, player.position.z - training.target.z) <= training.player.attributes.attackRange)
   const impacts: Array<{ damage: number; defeated: boolean; tick: number }> = []
   for (let tick = 1; tick <= 180; tick++) {
     const impact = fight.update(player, idle, 0.05, 0.05)
@@ -77,4 +77,22 @@ test('manual movement cancels combat and collision prevents an obstructed approa
   assert.equal(fight.target.health, 60)
   fight.deselect()
   assert.equal(fight.selected, false)
+})
+
+test('loads initial health and limits the last impact to the remaining health', () => {
+  const definitions = catalog.definitions.map((entry) => entry.kind === 'training'
+    ? { ...entry, initialHealth: 7 } : entry)
+  const custom = loadMap(map, { ...catalog, definitions })
+  const player = new PlayerMotion(custom)
+  player.position.x = training.target.x
+  player.position.z = training.target.z - 1.6
+  const fight = new Combat(custom.training!)
+  assert.equal(fight.target.health, 7)
+  fight.select()
+  fight.start()
+  fight.update(player, idle, 0.05, 0.05)
+  fight.update(player, idle, 0.05, 0.25)
+  fight.update(player, idle, 0.05, 0.25)
+  assert.deepEqual(fight.update(player, idle, 0.05, 0.25), { damage: 7, defeated: true })
+  assert.equal(fight.target.health, 0)
 })

@@ -1,5 +1,12 @@
 # Histórico
 
+## Etapa 03 · Combate básico
+
+- Boneco de treino configurável no catálogo e posicionado pelo mapa da Vila da Aurora.
+- Seleção por modelo ou marcador, aproximação com colisões, ataque automático e interrupção pelo painel ou pelo movimento.
+- Vida, defesa, dano, animação de espada, impacto, derrota e reinício. A simulação é independente do Three.js.
+- A versão exibida continua v0.0.1. A Etapa 02 recebeu aceite.
+
 ## Etapa 02 · Entidades e conteúdo
 
 - Catálogo e mapa JSON versionados com IDs estáveis, validação e resolução de referências.

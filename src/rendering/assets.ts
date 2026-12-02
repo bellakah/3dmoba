@@ -1,7 +1,7 @@
 import { Box3, Mesh, Object3D, Texture, Vector3, type Material } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
-const names = ['ranger', 'locomotion', 'pickaxe', 'mining', 'tree', 'fern', 'rock'] as const
+const names = ['ranger', 'locomotion', 'pickaxe', 'mining', 'tree', 'fern', 'rock', 'training-dummy', 'sword', 'combat'] as const
 
 export async function loadAssets(onProgress: (loaded: number, total: number) => void) {
   const loader = new GLTFLoader()
@@ -21,8 +21,8 @@ export async function loadAssets(onProgress: (loaded: number, total: number) => 
     for (const result of results) if (result.status === 'fulfilled') disposeObjects(result.value.scene)
     throw failure.reason
   }
-  const [ranger, locomotion, pickaxe, mining, tree, fern, rock] = await Promise.all(pending)
-  return { ranger, locomotion, pickaxe, mining, tree, fern, rock }
+  const [ranger, locomotion, pickaxe, mining, tree, fern, rock, dummy, sword, combat] = await Promise.all(pending)
+  return { ranger, locomotion, pickaxe, mining, tree, fern, rock, dummy, sword, combat }
 }
 
 export type Assets = Awaited<ReturnType<typeof loadAssets>>

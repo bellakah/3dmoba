@@ -15,15 +15,17 @@ function readModel(name: string) {
   return { bytes: bytes.length, json }
 }
 
-test('ships seven self-contained GLBs under the initial payload target', () => {
-  const bytes = ['ranger', 'locomotion', 'pickaxe', 'mining', 'tree', 'fern', 'rock'].reduce((sum, file) => sum + readModel(file).bytes, 0)
+test('ships ten self-contained GLBs under the initial payload target', () => {
+  const names = ['ranger', 'locomotion', 'pickaxe', 'mining', 'tree', 'fern', 'rock', 'training-dummy', 'sword', 'combat']
+  const bytes = names.reduce((sum, file) => sum + readModel(file).bytes, 0)
   assert.ok(bytes < 20_000_000)
 })
 
-test('ranger has a pickaxe socket and all animation targets', () => {
+test('ranger has a hand socket and compatible mining and combat animation targets', () => {
   const ranger = readModel('ranger').json
   const locomotion = readModel('locomotion').json
   const mining = readModel('mining').json
+  const combat = readModel('combat').json
   const pickaxe = readModel('pickaxe').json
   const joints = new Set(ranger.skins.flatMap((skin: { joints: number[] }) => skin.joints.map((index) => ranger.nodes[index].name)))
   assert.ok(joints.has('hand_r'))
@@ -31,7 +33,10 @@ test('ranger has a pickaxe socket and all animation targets', () => {
   assert.equal(mining.animations[0].name, 'TreeChopping_Loop')
   assert.equal(pickaxe.nodes[0].name, 'Pickaxe_Bronze')
   assert.equal(pickaxe.skins, undefined)
-  for (const library of [locomotion, mining]) {
+  assert.equal(combat.animations[0].name, 'Sword_Attack')
+  assert.equal(readModel('sword').json.nodes[0].name, 'Sword_Bronze')
+  assert.equal(readModel('training-dummy').json.skins, undefined)
+  for (const library of [locomotion, mining, combat]) {
     for (const clip of library.animations) {
       assert.ok(clip.channels.length > 0)
       for (const { target } of clip.channels) {

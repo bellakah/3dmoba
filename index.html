@@ -31,7 +31,7 @@
           <p class="intro-copy">Explore a vila com Kael, encontre o veio de cobre e comece sua jornada de mineração.</p>
           <button id="play" type="button" disabled>Entrar na vila <span aria-hidden="true">→</span></button>
           <div class="load-status" id="loading">
-            <progress id="progress" aria-label="Progresso dos modelos" max="7" value="0"></progress>
+            <progress id="progress" aria-label="Progresso dos modelos" max="10" value="0"></progress>
             <p id="status" role="status">Preparando a vila…</p>
             <button id="retry" type="button" hidden>Tentar novamente</button>
           </div>
@@ -42,11 +42,21 @@
           <div class="hero-emblem" aria-hidden="true">K</div>
           <div><strong id="hero-name"></strong><span id="hero-title"></span></div>
         </header>
-        <section class="activity" aria-labelledby="activity-title">
+        <section id="mining-panel" class="activity" aria-labelledby="activity-title">
           <div class="panel-row"><h2 id="activity-title">Mineração</h2><span id="mining-level">Nv. 1</span></div>
           <p id="activity-status" role="status"></p>
           <progress id="activity-progress" aria-label="Progresso da extração" max="1" value="0"></progress>
           <button id="mine" class="activity-button" type="button">Minerar cobre</button>
+        </section>
+        <section id="combat-panel" class="activity combat" aria-labelledby="target-name" hidden>
+          <div class="panel-row"><h2 id="target-name"></h2><span id="target-level"></span></div>
+          <div class="panel-row target-vitals">
+            <progress id="target-health" aria-label="Vida do alvo" value="0"></progress>
+            <span id="target-health-value"></span>
+          </div>
+          <p id="combat-status" role="status"></p>
+          <button id="combat-action" class="activity-button" type="button">Atacar automaticamente</button>
+          <button id="combat-cancel" class="secondary-action" type="button">Cancelar seleção</button>
         </section>
         <section class="inventory" aria-labelledby="inventory-title">
           <div class="panel-row"><h2 id="inventory-title">Inventário</h2><span id="mining-xp">0 XP</span></div>
@@ -56,6 +66,8 @@
       </aside>
       <div id="play-controls" hidden>
         <button id="mine-marker" class="mine-marker" type="button" hidden>Veio de cobre</button>
+        <button id="training-marker" class="mine-marker training-marker" type="button" aria-pressed="false" hidden></button>
+        <div id="damage-anchor" aria-hidden="true" hidden></div>
         <div class="keyboard"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas <span>·</span> <kbd>Shift</kbd> caminhar</div>
         <div id="joystick" class="joystick" role="group" aria-label="Joystick de movimento"><span id="thumb"></span></div>
       </div>

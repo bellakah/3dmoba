@@ -22,6 +22,12 @@ A validação da fundação publicada cobriu carregamento de modelos, câmera, m
 
 A vila, os objetos posicionados e a definição de coleta usam dois JSONs com versão de formato, IDs e referências verificadas antes da criação da cena. O runtime fornece a mesma instância do veio para a simulação e a apresentação e deriva as colisões das posições resolvidas. O terreno decorativo, os modelos disponíveis e a iluminação usam a renderização existente.
 
-A suíte tem 12 testes. Além das regressões de movimento, mineração, persistência e integridade dos GLBs, verifica o carregamento, a validade das referências e a alteração de posicionamento e recompensa somente por meio dos dados.
+A validação da etapa cobriu 12 testes sobre movimento, mineração, persistência, assets e contratos. O commit `289e403` foi publicado e Charles aprovou a entrega.
 
-**Estado de entrega** AGUARDANDO APROVAÇÃO. Antes de iniciar a Etapa 03, Charles deve aceitar a Etapa 02 e autorizar o [primeiro combate com boneco de treino](COMBAT_SYSTEM.md).
+## Etapa 03 · Combate básico
+
+O boneco da vila usa a definição do catálogo e o posicionamento do mapa. O jogador pode selecioná-lo, iniciar a aproximação, atacar, interromper, derrotar e reiniciar o treino. A vida do alvo pertence à sessão. Mineração e combate usam o controle do personagem de forma exclusiva.
+
+A suíte tem 17 testes, incluindo atributos, referências, colisões, cancelamento manual, intervalo, dano limitado à vida restante e reinício. O [sistema de combate](COMBAT_SYSTEM.md) registra fórmulas, estados e eventos.
+
+**Estado de entrega** AGUARDANDO APROVAÇÃO. A Etapa 04 depende de aceite e autorização explícita.

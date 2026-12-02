@@ -11,8 +11,10 @@
 - [Controles](CONTROLS.md) documenta teclado, toque e opções gráficas.
 - [Publicação](DEPLOYMENT.md) cobre GitHub Pages e validação.
 
+- [Combate básico](COMBAT_SYSTEM.md) documenta treino, dano e integração com o mapa.
+
 ## Sistemas planejados
 
-- [Combate básico](COMBAT_SYSTEM.md) e [Monstros](MONSTER_SYSTEM.md).
+- [Monstros](MONSTER_SYSTEM.md).
 - [NPCs](NPC_SYSTEM.md) e [Quests](QUEST_SYSTEM.md).
 - [Itens](ITEM_SYSTEM.md) e [Editores](EDITOR_ROADMAP.md).

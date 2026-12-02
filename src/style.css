@@ -71,6 +71,25 @@ h1 em { color: var(--gold); font-weight: 400; }
 .mine-marker { position: absolute; z-index: 1; transform: translate(-50%, -100%); white-space: nowrap; min-height: 44px; color: #fff3db; font-weight: 650; font-size: 0.78rem; background: #172723ef; padding: 8px 12px; border: 1px solid #edbd86; border-radius: 6px; box-shadow: 0 5px 12px #17272366; }
 .mine-marker::after { content: ''; position: absolute; left: calc(50% - 4px); bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #172723; border-right: 1px solid #edbd86; border-bottom: 1px solid #edbd86; }
 .mine-marker:disabled { cursor: default; border-color: #d3bb9270; }
+.training-marker { border-color: #f1bc79; }
+.training-marker[aria-pressed="true"] { background: #4c3528; color: #ffe2ad; }
+.target-vitals { align-items: center; margin-top: 8px; }
+.target-vitals progress { width: 100%; height: 8px; accent-color: #d88464; }
+.target-vitals > span { color: #fbe7cd; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+#combat-status { min-height: 1.2em; margin: 6px 0 0; color: #f5d2a8; font-size: 0.77rem; }
+.secondary-action { display: block; width: 100%; min-height: 42px; margin-top: 5px; padding: 3px 8px; border: 1px solid #ead8ac53; border-radius: 5px; background: transparent; color: inherit; font-size: 0.76rem; }
+.secondary-action:hover { background: #ead8ac22; }
+#damage-anchor { position: absolute; pointer-events: none; z-index: 2; }
+.damage-number { position: absolute; left: 20px; bottom: -15px; color: #ffe1a8; font: 700 1.28rem Georgia, serif; text-shadow: 0 2px 2px #2d1815, 0 0 5px #5b2c1e; animation: damage-rise 720ms ease-out both; }
+@keyframes damage-rise {
+  0% { opacity: 1; transform: translateY(0); }
+  72% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-35px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .damage-number { animation-name: damage-fade; }
+}
+@keyframes damage-fade { from { opacity: 1; } to { opacity: 0; } }
 .keyboard { position: absolute; bottom: max(27px, env(safe-area-inset-bottom)); right: max(24px, env(safe-area-inset-right)); padding: 8px 10px; border-radius: 4px; color: #f3e9d1; background: #142329d9; font-size: 0.73rem; }
 .keyboard kbd { border: 1px solid #ead8ac52; border-radius: 3px; padding: 1px 4px; }
 .keyboard span { margin: 0 4px; }

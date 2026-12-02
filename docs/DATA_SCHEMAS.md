@@ -5,14 +5,18 @@
 | Documento | Campos |
 | --- | --- |
 | Catálogo | `version: 1` e `definitions` |
-| Definição | `id`, `kind`, `radius`. `prop` usa `visual`; `mining` usa `rules` |
+| Definição posicionável | `id`, `kind`, `radius`. `prop` usa `visual`. `mining` usa `rules`. `training` usa `name`, `level`, `attributes` e `initialHealth` opcional |
 | Regras de mineração | `selectRange`, `workRange`, `seconds`, `copper`, `xp`, `xpPerLevel` |
-| Mapa | `version: 1`, `id`, `halfWidth`, `halfLength`, `spawn`, `instances`, `miningTargetId` |
+| Perfil do jogador | `id`, `kind: fighter`, `attributes` e `initialHealth` opcional. O perfil é referenciado pelo mapa e o jogador nasce em `spawn` |
+| Atributos de combate | `maxHealth`, `physicalAttack`, `physicalDefense`, `attackRange` em unidades de mapa e `attackInterval` em segundos |
+| Mapa | `version: 1`, `id`, `halfWidth`, `halfLength`, `spawn`, `instances`, `miningTargetId` e `training` opcional com `playerDefinitionId` e `targetId` |
 | Instância | `id`, `definitionId`, `x`, `z`, `yaw` em radianos, `scale`, `roof` opcional para casa |
-| Mundo resolvido | `MapContent` reúne limites, spawn, entidades com definição resolvida, colisões e o alvo de mineração |
+| Mundo resolvido | `MapContent` reúne limites, spawn, entidades com definição resolvida, colisões, alvo de mineração e treino opcional |
 
 O raio base é multiplicado pela escala da instância. Raio zero indica objeto decorativo. As posições X/Z se referem ao solo. A meia largura e o meio comprimento delimitam uma região centrada na origem. O catálogo atual aceita as aparências `house`, `well`, `rock`, `tree` e `fern`. O alvo deve referenciar a única instância de mineração ativa no formato atual.
 
 Versões desconhecidas, IDs inválidos, duplicatas dentro do respectivo documento, referências ausentes, escala não positiva e posições fora dos limites geram diagnósticos antes da abertura. O carregador também verifica o formato dos números, alcance, duração e recompensas. O formato do save é independente, permanece na versão 1 e guarda apenas cobre e XP.
+
+O treino atual aceita uma instância `training`. A vida máxima é inteira positiva. Ataque, defesa e vida inicial são inteiros não negativos. A vida inicial é limitada pela máxima e assume a máxima quando omitida. O alcance deve ser positivo e o intervalo deve ser de pelo menos 0,25 s. Ao editar a posição e a escala do boneco, mantenha livre um ponto de aproximação dentro do alcance do jogador.
 
 **PLANEJADO**. Cada domínio novo estenderá os contratos quando houver um consumidor no jogo. Mudanças incompatíveis exigem nova versão e migração ou mensagem explícita de incompatibilidade. Os editores deverão carregar e exportar esses mesmos contratos e executar a validação compartilhada.

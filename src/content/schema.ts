@@ -10,15 +10,15 @@ export type CombatAttributes = Readonly<{
   attackInterval: number
 }>
 
-type FighterDefinition = Readonly<{ id: string; kind: 'fighter'; attributes: CombatAttributes }>
+type CombatProfile = Readonly<{ attributes: CombatAttributes; initialHealth: number }>
+type FighterDefinition = CombatProfile & Readonly<{ id: string; kind: 'fighter' }>
 type TrainingDefinition = Readonly<{
   id: string
   kind: 'training'
   radius: number
   name: string
   level: number
-  attributes: CombatAttributes
-}>
+}> & CombatProfile
 
 export type MiningRules = Readonly<{
   selectRange: number
@@ -45,7 +45,7 @@ export type MapEntity = Readonly<Point & {
 
 export type MiningTarget = MapEntity & { definition: MiningDefinition }
 export type TrainingTarget = MapEntity & { definition: TrainingDefinition }
-export type TrainingContent = Readonly<{ player: CombatAttributes; target: TrainingTarget }>
+export type TrainingContent = Readonly<{ player: CombatProfile; target: TrainingTarget }>
 
 export type MapContent = Readonly<{
   id: string
@@ -119,11 +119,19 @@ function parseAttributes(value: unknown, field: string): CombatAttributes {
   }
 }
 
+function parseCombatProfile(entry: Record<string, unknown>, field: string): CombatProfile {
+  const attributes = parseAttributes(entry.attributes, `${field}.attributes`)
+  const initialHealth = entry.initialHealth === undefined ? attributes.maxHealth
+    : nonnegativeInteger(entry.initialHealth, `${field}.initialHealth`)
+  if (initialHealth > attributes.maxHealth) invalid(`${field}.initialHealth acima da vida máxima`)
+  return { attributes, initialHealth }
+}
+
 function parseDefinition(value: unknown, field: string): EntityDefinition | FighterDefinition {
   const entry = record(value, field)
   const key = id(entry.id, `${field}.id`)
   if (entry.kind === 'fighter') {
-    return { id: key, kind: 'fighter', attributes: parseAttributes(entry.attributes, `${field}.attributes`) }
+    return { id: key, kind: 'fighter', ...parseCombatProfile(entry, field) }
   }
   const radius = finite(entry.radius, `${field}.radius`)
   if (radius < 0) invalid(`${field}.radius`)
@@ -133,7 +141,7 @@ function parseDefinition(value: unknown, field: string): EntityDefinition | Figh
     return {
       id: key, kind: 'training', radius, name: entry.name.trim(),
       level: positiveInteger(entry.level, `${field}.level`),
-      attributes: parseAttributes(entry.attributes, `${field}.attributes`),
+      ...parseCombatProfile(entry, field),
     }
   }
 
@@ -231,6 +239,6 @@ export function loadMap(source: unknown, catalog: unknown): MapContent {
   if (trainingId && !trainingTarget) invalid('mapa.training.targetId sem instância de treinamento')
   return {
     id: mapId, halfWidth, halfLength, spawn, entities: [...entities.values()], obstacles, miningTarget,
-    training: trainingTarget && fighter?.kind === 'fighter' ? { player: fighter.attributes, target: trainingTarget } : undefined,
+    training: trainingTarget && fighter?.kind === 'fighter' ? { player: fighter, target: trainingTarget } : undefined,
   }
 }

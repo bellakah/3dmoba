@@ -7,9 +7,9 @@ export const impactPhase = 0.42
 export type CombatMode = 'idle' | 'approaching' | 'attacking' | 'blocked' | 'defeated'
 export type CombatImpact = Readonly<{ damage: number; defeated: boolean }>
 
-export function createCombatant(base: CombatAttributes) {
+export function createCombatant(base: CombatAttributes, health = base.maxHealth) {
   const final = { ...base }
-  return { base, final, health: final.maxHealth }
+  return { base, final, health }
 }
 
 export function physicalDamage(attack: number, defense: number): number {
@@ -30,12 +30,18 @@ export class Combat {
 
   constructor(training: TrainingContent) {
     this.training = training
-    this.player = createCombatant(training.player)
-    this.target = createCombatant(training.target.definition.attributes)
+    this.player = createCombatant(training.player.attributes, training.player.initialHealth)
+    const { attributes, initialHealth } = training.target.definition
+    this.target = createCombatant(attributes, initialHealth)
+    if (!initialHealth) this.mode = 'defeated'
   }
 
   get active(): boolean {
     return this.mode === 'approaching' || this.mode === 'attacking'
+  }
+
+  get targetDefinition() {
+    return this.training.target.definition
   }
 
   get attackPhase(): number | undefined {
