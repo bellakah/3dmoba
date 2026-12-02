@@ -1,0 +1,6 @@
+/3dassets/
+/node_modules/
+/dist/
+/.local/
+*.local
+.env*
