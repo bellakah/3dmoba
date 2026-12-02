@@ -118,7 +118,7 @@ function renderCombat(combat: Combat, point: { x: number; y: number; z: number }
     combatAction.textContent = combat.active ? 'Interromper ataque' : health ? 'Atacar automaticamente' : 'Reiniciar boneco'
   }
   const offscreen = point.z > 1 || Math.abs(point.x) > 0.84 || Math.abs(point.y) > 0.89
-  trainingMarker.hidden = offscreen
+  trainingMarker.hidden = offscreen || combat.selected
   damageAnchor.hidden = offscreen
   if (offscreen) {
     if (damageAnchor.childElementCount) damageAnchor.replaceChildren()

@@ -1,6 +1,6 @@
 # Combate básico · Etapa 03
 
-Selecione o **Boneco de treino** na Vila da Aurora pelo modelo ou pelo marcador. O painel mostra nome, nível, vida e a ação **Atacar automaticamente**. O personagem se aproxima e ataca sucessivamente. **Interromper ataque** conserva o alvo selecionado e a vida restante. **Cancelar seleção** fecha o painel. Quando a vida chega a zero, **Reiniciar boneco** restaura a vida máxima.
+Selecione o **Boneco de treino** na Vila da Aurora pelo modelo ou pelo marcador. Após a seleção, o círculo identifica o alvo no cenário e o painel mostra nome, nível, vida e a ação **Atacar automaticamente**. O personagem se aproxima e ataca sucessivamente. **Interromper ataque** conserva o alvo selecionado e a vida restante. **Cancelar seleção** fecha o painel. Quando a vida chega a zero, **Reiniciar boneco** restaura a vida máxima.
 
 ## Dados e simulação
 
