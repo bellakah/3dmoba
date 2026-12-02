@@ -1,3 +1,4 @@
+import type { Vector3 } from 'three'
 import { version } from '../package.json'
 import { hero, type Quality } from './config.ts'
 import { loadAurora } from './content/aurora.ts'
@@ -27,14 +28,15 @@ const targetName = element('target-name')
 const targetLevel = element('target-level')
 const targetHealth = element<HTMLProgressElement>('target-health')
 const targetHealthValue = element('target-health-value')
-const trainingMarker = element<HTMLButtonElement>('training-marker')
+const targetMarkers = element('target-markers')
+const markerButtons = new Map<string, HTMLButtonElement>()
 const combatStatus = element('combat-status')
 const combatAction = element<HTMLButtonElement>('combat-action')
 const combatCancel = element<HTMLButtonElement>('combat-cancel')
 const damageAnchor = element('damage-anchor')
 const controls = new Controls(element('joystick'), element('thumb'), (command) => {
   if (command === 'attack') game?.attack()
-  else game?.deselectTraining()
+  else game?.deselectTarget()
 })
 const playerHealth = element<HTMLProgressElement>('player-health')
 const playerHealthValue = element('player-health-value')
@@ -54,42 +56,59 @@ function setPlaying(playing: boolean): void {
   app.classList.toggle('playing', playing)
 }
 
-function renderCombat(combat: Combat, point: { x: number; y: number; z: number }, inRange: boolean, impact?: CombatImpact): void {
-  const { name, level } = combat.targetDefinition
-  const { health, final: { maxHealth } } = combat.target
+function renderCombat(combat: Combat, markers: ReadonlyMap<string, Vector3>, inRange: boolean, impact?: CombatImpact): void {
+  const target = combat.target
+  const selectedId = target?.placement.id
   const { health: ownHealth, final: { maxHealth: ownMax } } = combat.player
-  const state = `${combat.selected}:${combat.recovering}:${inRange}:${health}:${maxHealth}:${ownHealth}:${ownMax}`
+  const state = `${selectedId}:${combat.recovering}:${inRange}:${target?.health}:${target?.final.maxHealth}:${ownHealth}:${ownMax}`
   if (lastCombat !== state) {
     lastCombat = state
-    combatPanel.hidden = !combat.selected
+    combatPanel.hidden = !target
     playerHealth.max = ownMax
     playerHealth.value = ownHealth
     playerHealthValue.textContent = `${ownHealth}/${ownMax}`
-    trainingMarker.textContent = name
-    trainingMarker.setAttribute('aria-pressed', String(combat.selected))
-    targetName.textContent = name
-    targetLevel.textContent = `Nv. ${level}`
-    targetHealth.max = maxHealth
-    targetHealth.value = health
-    targetHealthValue.textContent = `${health}/${maxHealth}`
-    combatStatus.textContent = health === 0 ? 'Alvo derrotado.'
-      : combat.recovering ? 'Golpe em execução…'
-      : inRange ? 'Alvo ao alcance.' : 'Aproxime-se para atacar.'
-    combatAction.hidden = health === 0
-    combatAction.disabled = !inRange || combat.recovering || ownHealth === 0
-    resetTraining.hidden = health > 0
+    if (target) {
+      const { name, level, kind } = target.placement.definition
+      const { health, final: { maxHealth } } = target
+      targetName.textContent = name
+      targetLevel.textContent = `Nv. ${level}`
+      targetHealth.max = maxHealth
+      targetHealth.value = health
+      targetHealthValue.textContent = `${health}/${maxHealth}`
+      combatStatus.textContent = health === 0 ? 'Alvo derrotado.'
+        : combat.recovering ? 'Golpe em execução…'
+        : inRange ? 'Alvo ao alcance.' : 'Aproxime-se para atacar.'
+      combatAction.hidden = health === 0
+      combatAction.disabled = !inRange || combat.recovering || ownHealth === 0
+      resetTraining.hidden = health > 0 || kind !== 'training'
+    }
   }
-  const offscreen = point.z > 1 || Math.abs(point.x) > 0.84 || Math.abs(point.y) > 0.89
-  trainingMarker.hidden = offscreen || combat.selected
-  damageAnchor.hidden = offscreen
-  if (offscreen) {
+
+  for (const [id, point] of markers) {
+    let button = markerButtons.get(id)
+    if (!button) {
+      button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'training-marker'
+      button.textContent = combat.targets.get(id)?.placement.definition.name ?? ''
+      button.addEventListener('click', () => {
+        game?.selectTarget(id)
+        app.focus()
+      })
+      markerButtons.set(id, button)
+      targetMarkers.append(button)
+    }
+    button.hidden = id === selectedId || !onScreen(point)
+    if (!button.hidden) placeMarker(button, point)
+  }
+  const point = selectedId ? markers.get(selectedId) : undefined
+  damageAnchor.hidden = !point || !onScreen(point)
+  if (damageAnchor.dataset.target !== selectedId || damageAnchor.hidden) {
     if (damageAnchor.childElementCount) damageAnchor.replaceChildren()
-    return
+    damageAnchor.dataset.target = selectedId ?? ''
   }
-  const left = `${(point.x + 1) * 50}%`
-  const top = `${(1 - point.y) * 50}%`
-  trainingMarker.style.left = damageAnchor.style.left = left
-  trainingMarker.style.top = damageAnchor.style.top = top
+  if (damageAnchor.hidden || !point) return
+  placeMarker(damageAnchor, point)
   if (impact) {
     const number = document.createElement('span')
     number.className = 'damage-number'
@@ -97,6 +116,15 @@ function renderCombat(combat: Combat, point: { x: number; y: number; z: number }
     number.addEventListener('animationend', () => number.remove(), { once: true })
     damageAnchor.append(number)
   }
+}
+
+function onScreen(point: Vector3): boolean {
+  return point.z <= 1 && Math.abs(point.x) <= 0.84 && Math.abs(point.y) <= 0.89
+}
+
+function placeMarker(element: HTMLElement, point: Vector3): void {
+  element.style.left = `${(point.x + 1) * 50}%`
+  element.style.top = `${(1 - point.y) * 50}%`
 }
 
 function fail(message: string): void {
@@ -125,19 +153,21 @@ async function initialize(): Promise<void> {
   let assets: Awaited<ReturnType<typeof loadAssets>> | undefined
   try {
     const world = loadAurora()
-    assets = await loadAssets((loaded, total) => {
+    assets = await loadAssets(world.monsters, (loaded, total) => {
       progress.max = total
       progress.value = loaded
       status.textContent = `Carregando modelos · ${loaded}/${total}`
     })
     lastCombat = ''
+    markerButtons.clear()
+    targetMarkers.replaceChildren()
     game = startGame(element('surface'), controls, assets, world, quality.value as Quality, renderCombat, reportFps, () => {
       fail('A conexão com a GPU foi interrompida. Tente abrir a vila novamente.')
     })
     loading.hidden = true
     play.disabled = false
   } catch (error) {
-    if (assets) for (const asset of Object.values(assets)) disposeObjects(asset.scene)
+    if (assets) disposeObjects(...[...assets.all.values()].map((asset) => asset.scene))
     console.error('Falha ao iniciar Destruição Arcana', error)
     fail('Não foi possível carregar a vila. Tente novamente.')
   }
@@ -152,12 +182,8 @@ play.addEventListener('click', () => {
   app.focus()
 })
 quality.addEventListener('change', () => game?.setQuality(quality.value as Quality))
-trainingMarker.addEventListener('click', () => {
-  game?.selectTraining()
-  app.focus()
-})
 combatCancel.addEventListener('click', () => {
-  game?.deselectTraining()
+  game?.deselectTarget()
   app.focus()
 })
 combatAction.addEventListener('click', () => {

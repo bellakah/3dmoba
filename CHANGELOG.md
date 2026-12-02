@@ -1,5 +1,11 @@
 # Histórico
 
+## Etapa 04.1 · Fundação de monstros
+
+- Três Espectros da Trilha definidos em dados, com posições e vidas independentes.
+- Seleção e golpes manuais reaproveitam o sistema do boneco de treino.
+- Aparência provisória e animação de repouso usam os GLBs CC0 existentes.
+
 ## Etapa 03.1 · MMORPG tradicional
 
 - Combate básico por comando, com alcance e intervalo entre golpes.

@@ -1,3 +1,5 @@
+import monsterAssets from './monster-assets.json' with { type: 'json' }
+
 export type Point = { x: number; z: number }
 export type Obstacle = Readonly<Point & { radius: number }>
 export const minimumAttackInterval = 0.25
@@ -10,7 +12,7 @@ export type CombatAttributes = Readonly<{
   attackInterval: number
 }>
 
-type CombatProfile = Readonly<{ attributes: CombatAttributes; initialHealth: number }>
+export type CombatProfile = Readonly<{ attributes: CombatAttributes; initialHealth: number }>
 type FighterDefinition = CombatProfile & Readonly<{ id: string; kind: 'fighter' }>
 type TrainingDefinition = Readonly<{
   id: string
@@ -18,6 +20,18 @@ type TrainingDefinition = Readonly<{
   radius: number
   name: string
   level: number
+}> & CombatProfile
+
+type MonsterDefinition = Readonly<{
+  id: string
+  kind: 'monster'
+  name: string
+  level: number
+  radius: number
+  scale: number
+  speed: number
+  model: keyof typeof monsterAssets.models
+  animations: Readonly<Partial<Record<'idle' | 'walk' | 'run' | 'attack' | 'death', string>>>
 }> & CombatProfile
 
 export type MiningRules = Readonly<{
@@ -33,7 +47,7 @@ const propVisuals = ['house', 'well', 'rock', 'tree', 'fern'] as const
 type PropVisual = typeof propVisuals[number]
 type PropDefinition = Readonly<{ id: string; kind: 'prop'; visual: PropVisual; radius: number }>
 type MiningDefinition = Readonly<{ id: string; kind: 'mining'; radius: number; rules: MiningRules }>
-type EntityDefinition = PropDefinition | MiningDefinition | TrainingDefinition
+type EntityDefinition = PropDefinition | MiningDefinition | TrainingDefinition | MonsterDefinition
 
 export type MapEntity = Readonly<Point & {
   id: string
@@ -45,6 +59,8 @@ export type MapEntity = Readonly<Point & {
 
 export type MiningTarget = MapEntity & { definition: MiningDefinition }
 export type TrainingTarget = MapEntity & { definition: TrainingDefinition }
+export type MonsterTarget = MapEntity & { definition: MonsterDefinition }
+export type CombatTarget = TrainingTarget | MonsterTarget
 export type TrainingContent = Readonly<{ player: CombatProfile; target: TrainingTarget }>
 
 export type MapContent = Readonly<{
@@ -56,6 +72,8 @@ export type MapContent = Readonly<{
   obstacles: readonly Obstacle[]
   miningTarget: MiningTarget
   training?: TrainingContent
+  fighter?: CombatProfile
+  monsters: readonly MonsterTarget[]
 }>
 
 function invalid(field: string): never {
@@ -136,12 +154,27 @@ function parseDefinition(value: unknown, field: string): EntityDefinition | Figh
   const radius = finite(entry.radius, `${field}.radius`)
   if (radius < 0) invalid(`${field}.radius`)
 
-  if (entry.kind === 'training') {
+  if (entry.kind === 'training' || entry.kind === 'monster') {
     if (typeof entry.name !== 'string' || !entry.name.trim()) invalid(`${field}.name`)
-    return {
-      id: key, kind: 'training', radius, name: entry.name.trim(),
+    const profile = {
+      id: key, radius, name: entry.name.trim(),
       level: positiveInteger(entry.level, `${field}.level`),
       ...parseCombatProfile(entry, field),
+    }
+    if (entry.kind === 'training') return { ...profile, kind: 'training' }
+    if (typeof entry.model !== 'string' || !Object.hasOwn(monsterAssets.models, entry.model)) invalid(`${field}.model`)
+    const animations = record(entry.animations, `${field}.animations`)
+    const clips: Partial<Record<'idle' | 'walk' | 'run' | 'attack' | 'death', string>> = {}
+    for (const [role, reference] of Object.entries(animations)) {
+      if (role !== 'idle' && role !== 'walk' && role !== 'run' && role !== 'attack' && role !== 'death') invalid(`${field}.animations.${role}`)
+      const asset = monsterAssets.models[entry.model as keyof typeof monsterAssets.models]
+      if (typeof reference !== 'string' || !asset.clips.some((clip) => clip === reference)) invalid(`${field}.animations.${role}`)
+      clips[role] = reference
+    }
+    return {
+      ...profile, kind: 'monster', model: entry.model as keyof typeof monsterAssets.models,
+      scale: positive(entry.scale, `${field}.scale`), speed: positive(entry.speed, `${field}.speed`),
+      animations: clips,
     }
   }
 
@@ -193,10 +226,12 @@ export function loadMap(source: unknown, catalog: unknown): MapContent {
   const targetId = id(map.miningTargetId, 'mapa.miningTargetId')
   const training = map.training === undefined ? undefined : record(map.training, 'mapa.training')
   const trainingId = training && id(training.targetId, 'mapa.training.targetId')
-  const fighter = training && definitions.get(id(training.playerDefinitionId, 'mapa.training.playerDefinitionId'))
-  if (training && fighter?.kind !== 'fighter') invalid('mapa.training.playerDefinitionId desconhecido ou incompatível')
+  const profileRef = map.playerDefinitionId ?? training?.playerDefinitionId
+  const fighter = profileRef === undefined ? undefined : definitions.get(id(profileRef, 'mapa.playerDefinitionId'))
+  if ((training || profileRef !== undefined) && fighter?.kind !== 'fighter') invalid('mapa.playerDefinitionId desconhecido ou incompatível')
   const entities = new Map<string, MapEntity>()
   const obstacles: Obstacle[] = []
+  const monsters: MonsterTarget[] = []
   let miningTarget: MiningTarget | undefined
   let trainingTarget: TrainingTarget | undefined
   list(map.instances, 'mapa.instances').forEach((value, index) => {
@@ -209,7 +244,7 @@ export function loadMap(source: unknown, catalog: unknown): MapContent {
     if (!definition) invalid(`${field}.definitionId desconhecido (${reference})`)
     if (definition.kind === 'fighter') invalid(`${field}.definitionId é um perfil do jogador`)
 
-    const scale = positive(entry.scale, `${field}.scale`)
+    const scale = finite(positive(entry.scale, `${field}.scale`) * (definition.kind === 'monster' ? definition.scale : 1), `${field}.escala final`)
     const yaw = finite(entry.yaw, `${field}.yaw`)
     const point = position(entry, field)
     const radius = finite(definition.radius * scale, `${field}.raio escalado`)
@@ -230,6 +265,10 @@ export function loadMap(source: unknown, catalog: unknown): MapContent {
       if (key !== trainingId || trainingTarget) invalid('o mapa atual aceita um único boneco de treinamento')
       trainingTarget = { ...placement, definition }
       entities.set(key, trainingTarget)
+    } else if (definition.kind === 'monster') {
+      const monster = { ...placement, definition }
+      monsters.push(monster)
+      entities.set(key, monster)
     } else {
       entities.set(key, { ...placement, definition, roof })
     }
@@ -237,7 +276,9 @@ export function loadMap(source: unknown, catalog: unknown): MapContent {
 
   if (!miningTarget) invalid(`mapa.miningTargetId sem instância de mineração (${targetId})`)
   if (trainingId && !trainingTarget) invalid('mapa.training.targetId sem instância de treinamento')
+  if (monsters.length && !fighter) invalid('mapa.playerDefinitionId é necessário para monstros')
   return {
+    monsters, fighter: fighter?.kind === 'fighter' ? fighter : undefined,
     id: mapId, halfWidth, halfLength, spawn, entities: [...entities.values()], obstacles, miningTarget,
     training: trainingTarget && fighter?.kind === 'fighter' ? { player: fighter, target: trainingTarget } : undefined,
   }

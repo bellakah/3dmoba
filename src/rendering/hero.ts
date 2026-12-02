@@ -1,4 +1,5 @@
-import { AnimationMixer, Bone, Group, Mesh, Quaternion, RingGeometry, MeshBasicMaterial, DoubleSide, SkinnedMesh } from 'three'
+import { AnimationMixer, Bone, Group, Mesh, RingGeometry, MeshBasicMaterial, DoubleSide, SkinnedMesh } from 'three'
+import { rotationClip } from './animation.ts'
 import { hero } from '../config.ts'
 import type { Motion, PlayerMotion } from '../game/movement.ts'
 import { type Assets, normalizeModel } from './assets.ts'
@@ -39,24 +40,7 @@ export class HeroView {
     hand.add(this.sword)
 
     this.mixer = new AnimationMixer(model)
-    const action = (library: Assets['locomotion'], name: string) => {
-      const source = library.animations.find((clip) => clip.name === name)
-      if (!source) throw new Error(`Animação ausente: ${name}.`)
-      const clip = source.clone()
-      const frame = new Quaternion()
-      const offset = new Quaternion()
-      for (const track of clip.tracks) {
-        const name = track.name.slice(0, track.name.lastIndexOf('.'))
-        const from = library.scene.getObjectByName(name)
-        const to = model.getObjectByName(name)
-        if (!from || !(to instanceof Bone)) throw new Error(`Rig incompatível no osso ${name}.`)
-        offset.copy(to.quaternion).multiply(from.quaternion.clone().invert())
-        for (let index = 0; index < track.values.length; index += 4) {
-          frame.fromArray(track.values, index).premultiply(offset).normalize().toArray(track.values, index)
-        }
-      }
-      return this.mixer.clipAction(clip)
-    }
+    const action = (library: Assets['locomotion'], name: string) => this.mixer.clipAction(rotationClip(model, library, name))
     this.actions = {
       idle: action(locomotion, 'Idle_Loop'),
       walk: action(locomotion, 'Walk_Loop'),

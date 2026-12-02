@@ -11,12 +11,21 @@
 | Atributos de combate | `maxHealth`, `physicalAttack`, `physicalDefense`, `attackRange` em unidades de mapa e `attackInterval` em segundos |
 | Mapa | `version: 1`, `id`, `halfWidth`, `halfLength`, `spawn`, `instances`, `miningTargetId` e `training` opcional com `playerDefinitionId` e `targetId` |
 | Instância | `id`, `definitionId`, `x`, `z`, `yaw` em radianos, `scale`, `roof` opcional para casa |
-| Mundo resolvido | `MapContent` reúne limites, spawn, entidades com definição resolvida, colisões, alvo de mineração e treino opcional |
+| Mundo resolvido | `MapContent` reúne limites, spawn, entidades com definição resolvida, colisões, alvo de mineração, perfil de combate, treino opcional e lista de monstros |
 
 O raio base é multiplicado pela escala da instância. Raio zero indica objeto decorativo. As posições X/Z se referem ao solo. A meia largura e o meio comprimento delimitam uma região centrada na origem. O catálogo atual aceita as aparências `house`, `well`, `rock`, `tree` e `fern`. O alvo deve referenciar a única instância de mineração ativa no formato atual.
 
 Versões desconhecidas, IDs inválidos, duplicatas dentro do respectivo documento, referências ausentes, escala não positiva e posições fora dos limites geram diagnósticos antes da abertura. O carregador também verifica o formato dos números, alcance, duração e recompensas. O save experimental versão 1 guarda cobre e XP. A Etapa 03.1 não lê nem grava a chave legada. Os dados de mineração permanecem válidos, com a execução suspensa.
 
 O treino atual aceita uma instância `training`. A vida máxima é inteira positiva. Ataque, defesa e vida inicial são inteiros não negativos. A vida inicial é limitada pela máxima e assume a máxima quando omitida. O alcance deve ser positivo e o intervalo deve ser de pelo menos 0,25 s. Ao editar a posição e a escala do boneco, mantenha livre um ponto de aproximação dentro do alcance do jogador.
+
+| Monstros | Formato vigente |
+| --- | --- |
+| Definição `kind: monster` | `id`, `name`, `model`, `scale`, `level`, `radius`, `speed`, `attributes`, `initialHealth` opcional e `animations` |
+| Animações | Papéis opcionais `idle`, `walk`, `run`, `attack`, `death`, com clipe registrado para o modelo |
+| Catálogo visual | `src/content/monster-assets.json` registra GLB, biblioteca, clipes e cor por ID de modelo |
+| Perfil do jogador | `playerDefinitionId` no mapa ou `training.playerDefinitionId` como referência compatível |
+
+A escala final do monstro multiplica a escala da definição e da instância, incluindo o efeito sobre a colisão. A definição aceita velocidade positiva e reutiliza as regras de atributos de combate do boneco. A vida pertence à instância em execução.
 
 **PLANEJADO**. Cada domínio novo estenderá os contratos quando houver um consumidor no jogo. Mudanças incompatíveis exigem nova versão e migração ou mensagem explícita de incompatibilidade. Os editores deverão carregar e exportar esses mesmos contratos e executar a validação compartilhada.

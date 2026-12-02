@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import registry from '../src/content/monster-assets.json' with { type: 'json' }
 
 function readModel(name: string) {
   const bytes = readFileSync(new URL(`../public/assets/${name}.glb`, import.meta.url))
@@ -39,6 +40,22 @@ test('ranger has a hand socket and compatible mining and combat animation target
   for (const library of [locomotion, mining, combat]) {
     for (const clip of library.animations) {
       assert.ok(clip.channels.length > 0)
+      for (const { target } of clip.channels) {
+        assert.equal(target.path, 'rotation')
+        assert.ok(joints.has(library.nodes[target.node].name))
+      }
+    }
+  }
+})
+
+test('monster visual references exist and its rotation clips bind to the model rig', () => {
+  for (const { file, animationLibrary, clips } of Object.values(registry.models)) {
+    const model = readModel(file).json
+    const library = readModel(animationLibrary).json
+    const joints = new Set(model.skins.flatMap((skin: { joints: number[] }) => skin.joints.map((index) => model.nodes[index].name)))
+    for (const name of clips) {
+      const clip = library.animations.find((item: { name: string }) => item.name === name)
+      assert.ok(clip?.channels.length)
       for (const { target } of clip.channels) {
         assert.equal(target.path, 'rotation')
         assert.ok(joints.has(library.nodes[target.node].name))

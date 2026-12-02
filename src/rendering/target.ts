@@ -1,0 +1,82 @@
+import { AnimationMixer, DoubleSide, SkinnedMesh, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, Vector3 } from 'three'
+import { clone } from 'three/addons/utils/SkeletonUtils.js'
+import registry from '../content/monster-assets.json' with { type: 'json' }
+import { rotationClip } from './animation.ts'
+import type { CombatTarget } from '../content/schema.ts'
+import type { TargetState, CombatImpact } from '../game/combat.ts'
+import { normalizeModel, type Assets } from './assets.ts'
+
+export class TargetView {
+  readonly root = new Group()
+  readonly marker: Vector3
+  private readonly model
+  private readonly selection
+  private readonly materials = new Set<MeshStandardMaterial>()
+  private flash = 0
+  private readonly mixer?: AnimationMixer
+  private readonly isTraining: boolean
+
+  constructor(assets: Assets, target: CombatTarget) {
+    const definition = target.definition
+    this.isTraining = definition.kind === 'training'
+    this.root.position.set(target.x, 0.018, target.z)
+    this.root.rotation.y = target.yaw
+    this.root.scale.setScalar(target.scale)
+    this.marker = new Vector3(target.x, 2.5 * target.scale, target.z)
+    const spec = definition.kind === 'monster' ? registry.models[definition.model] : undefined
+    const model = spec ? clone(assets.get(spec.file).scene) : assets.dummy.scene
+    if (spec && definition.kind === 'monster' && definition.animations.idle) {
+      this.mixer = new AnimationMixer(model)
+      this.mixer.clipAction(rotationClip(model, assets.get(spec.animationLibrary), definition.animations.idle)).play()
+    }
+    this.model = normalizeModel(model, spec ? 2.15 : 1.92, 'y')
+    this.model.traverse((object) => {
+      if (!(object instanceof Mesh)) return
+      object.castShadow = true
+      object.receiveShadow = true
+      if (object instanceof SkinnedMesh) object.frustumCulled = false
+      if (spec) {
+        const tint = (original: MeshStandardMaterial) => {
+          const material = original.clone()
+          material.color.set(spec.tint)
+          return material
+        }
+        if (Array.isArray(object.material)) {
+          object.material = object.material.map((material) => material instanceof MeshStandardMaterial ? tint(material) : material.clone())
+        } else {
+          object.material = object.material instanceof MeshStandardMaterial ? tint(object.material) : object.material.clone()
+        }
+      }
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+        if (material instanceof MeshStandardMaterial) this.materials.add(material)
+      }
+    })
+    const radius = target.definition.radius
+    this.selection = new Mesh(
+      new RingGeometry(radius + 0.07, radius + 0.16, 40),
+      new MeshBasicMaterial({ color: 0xffce79, side: DoubleSide }),
+    )
+    this.selection.rotation.x = -Math.PI / 2
+    this.selection.position.y = 0.035
+    this.selection.visible = false
+    this.root.add(this.model, this.selection)
+  }
+
+  update(target: TargetState, selected: boolean, impact: CombatImpact | undefined, dt: number): void {
+    this.selection.visible = selected
+    if (target.health) this.mixer?.update(dt)
+    this.flash = impact?.damage ? 0.18 : Math.max(0, this.flash - dt)
+    const tilt = this.isTraining && target.health === 0 ? -1.42 : this.flash * -0.8
+    this.model.rotation.z += (tilt - this.model.rotation.z) * -Math.expm1(-16 * dt)
+    for (const material of this.materials) {
+      material.emissive.setHex(0xff9060)
+      material.emissiveIntensity = this.flash * 4.5
+    }
+  }
+
+  dispose(): void {
+    if (!this.mixer) return
+    this.mixer.stopAllAction()
+    this.mixer.uncacheRoot(this.mixer.getRoot())
+  }
+}

@@ -10,8 +10,8 @@ test('loads Aurora placements and resolves a single mining target shared by the 
   const world = loadMap(map, catalog)
   assert.equal(world.id, 'aurora-village')
   assert.deepEqual(world.spawn, { x: -4, z: 1 })
-  assert.equal(world.entities.length, 52)
-  assert.equal(world.obstacles.length, 28)
+  assert.equal(world.entities.length, 55)
+  assert.equal(world.obstacles.length, 31)
   assert.equal(world.miningTarget, world.entities.find(({ id }) => id === 'trail-copper-vein'))
   assert.deepEqual(world.obstacles.find(({ x, z }) => x === 0 && z === -2.4), { x: 0, z: -2.4, radius: 1.05 })
 

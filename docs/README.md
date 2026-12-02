@@ -14,8 +14,10 @@
 
 - [Combate básico](COMBAT_SYSTEM.md) documenta treino manual, dano e integração com o mapa.
 
+- [Monstros](MONSTER_SYSTEM.md) registra o carregamento e os estados independentes.
+
 ## Sistemas planejados
 
-- [Monstros](MONSTER_SYSTEM.md).
+
 - [NPCs](NPC_SYSTEM.md) e [Quests](QUEST_SYSTEM.md).
 - [Itens](ITEM_SYSTEM.md) e [Editores](EDITOR_ROADMAP.md).

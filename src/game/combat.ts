@@ -1,8 +1,8 @@
-import type { CombatAttributes, Point, TrainingContent } from '../content/schema.ts'
+import type { CombatAttributes, CombatProfile, CombatTarget, Point } from '../content/schema.ts'
 
 // Contact frame of the Sword_Attack clip, expressed as a fraction of its duration.
 export const impactPhase = 0.42
-export type CombatImpact = Readonly<{ damage: number; defeated: boolean }>
+export type CombatImpact = Readonly<{ targetId: string; damage: number; defeated: boolean }>
 
 export function createCombatant(base: CombatAttributes, health = base.maxHealth) {
   const final = { ...base }
@@ -13,18 +13,20 @@ export function physicalDamage(attack: number, defense: number): number {
   return attack === 0 ? 0 : Math.max(1, attack - defense)
 }
 
-export class Combat {
-  private readonly training: TrainingContent
-  readonly player: ReturnType<typeof createCombatant>
-  readonly target: ReturnType<typeof createCombatant>
-  selected = false
-  private swing?: { elapsed: number; interval: number; facing: number; canceled: boolean }
+export type TargetState = ReturnType<typeof createCombatant> & { placement: CombatTarget }
 
-  constructor(training: TrainingContent) {
-    this.training = training
-    this.player = createCombatant(training.player.attributes, training.player.initialHealth)
-    const { attributes, initialHealth } = training.target.definition
-    this.target = createCombatant(attributes, initialHealth)
+export class Combat {
+  readonly player: ReturnType<typeof createCombatant>
+  readonly targets: ReadonlyMap<string, TargetState>
+  target?: TargetState
+  private swing?: { elapsed: number; interval: number; facing: number; target: TargetState; canceled: boolean }
+
+  constructor(player: CombatProfile, placements: readonly CombatTarget[]) {
+    this.player = createCombatant(player.attributes, player.initialHealth)
+    this.targets = new Map(placements.map((placement) => [
+      placement.id,
+      { placement, ...createCombatant(placement.definition.attributes, placement.definition.initialHealth) },
+    ]))
   }
 
   get recovering(): boolean {
@@ -37,34 +39,35 @@ export class Combat {
     }
   }
 
-  get targetDefinition() {
-    return this.training.target.definition
-  }
-
-  inRange(position: Point): boolean {
-    return Math.hypot(this.training.target.x - position.x, this.training.target.z - position.z)
+  inRange(position: Point, target = this.target): boolean {
+    return !!target && Math.hypot(target.placement.x - position.x, target.placement.z - position.z)
       <= this.player.final.attackRange
   }
 
-  select(): void {
-    this.selected = true
+  select(id: string): void {
+    const target = this.targets.get(id)
+    if (!target || target === this.target) return
+    this.deselect()
+    this.target = target
   }
 
   deselect(): void {
-    this.selected = false
+    this.target = undefined
     if (this.swing) this.swing.canceled = true
   }
 
   attack(position: Point): boolean {
-    if (!this.selected || this.swing || !this.target.health || !this.player.health || !this.inRange(position)) return false
-    const facing = Math.atan2(this.training.target.x - position.x, this.training.target.z - position.z)
-    this.swing = { elapsed: 0, interval: this.player.final.attackInterval, facing, canceled: false }
+    const target = this.target
+    if (!target?.health || this.swing || !this.player.health || !this.inRange(position, target)) return false
+    const facing = Math.atan2(target.placement.x - position.x, target.placement.z - position.z)
+    this.swing = { elapsed: 0, interval: this.player.final.attackInterval, facing, target, canceled: false }
     return true
   }
 
   resetTarget(): void {
-    if (!this.selected || this.target.health) return
-    this.target.health = this.target.final.maxHealth
+    const target = this.target
+    if (!target || target.placement.definition.kind !== 'training' || target.health) return
+    target.health = target.final.maxHealth
   }
 
   update(position: Point, seconds: number): CombatImpact | undefined {
@@ -74,10 +77,11 @@ export class Combat {
     const crossed = swing.elapsed < contact && swing.elapsed + seconds >= contact
     swing.elapsed += seconds
     if (swing.elapsed >= swing.interval) this.swing = undefined
-    if (!crossed || swing.canceled || !this.target.health || !this.inRange(position)) return
+    const { target } = swing
+    if (!crossed || swing.canceled || !target.health || !this.inRange(position, target)) return
 
-    const damage = Math.min(this.target.health, physicalDamage(this.player.final.physicalAttack, this.target.final.physicalDefense))
-    this.target.health -= damage
-    return { damage, defeated: this.target.health === 0 }
+    const damage = Math.min(target.health, physicalDamage(this.player.final.physicalAttack, target.final.physicalDefense))
+    target.health -= damage
+    return { targetId: target.placement.id, damage, defeated: target.health === 0 }
   }
 }

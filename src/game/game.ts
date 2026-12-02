@@ -1,4 +1,4 @@
-import { Color, DirectionalLight, Fog, HemisphereLight, PCFShadowMap, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three'
+import { Color, DirectionalLight, Fog, HemisphereLight, PCFShadowMap, Raycaster, Scene, Vector2, Vector3, WebGLRenderer, type Object3D } from 'three'
 import { graphics, type Quality } from '../config.ts'
 import type { MapContent } from '../content/schema.ts'
 import type { Controls } from '../input/controls.ts'
@@ -6,7 +6,7 @@ import { createVillage } from '../rendering/village.ts'
 import { disposeObjects, type Assets } from '../rendering/assets.ts'
 import { VillageCamera } from '../rendering/camera.ts'
 import { HeroView } from '../rendering/hero.ts'
-import { TrainingView } from '../rendering/training.ts'
+import { TargetView } from '../rendering/target.ts'
 import { PlayerMotion } from './movement.ts'
 import { Combat, type CombatImpact } from './combat.ts'
 
@@ -16,7 +16,7 @@ export function startGame(
   assets: Assets,
   world: MapContent,
   initialQuality: Quality,
-  renderCombat: (combat: Combat, marker: Readonly<Vector3>, inRange: boolean, impact?: CombatImpact) => void,
+  renderCombat: (combat: Combat, markers: ReadonlyMap<string, Vector3>, inRange: boolean, impact?: CombatImpact) => void,
   report: (fps: number) => void,
   onContextLost: () => void,
 ) {
@@ -26,15 +26,21 @@ export function startGame(
   scene.background = new Color(0xa8c1a1)
   scene.fog = new Fog(0xa8c1a1, 37, 77)
   const player = new PlayerMotion(world)
-  const combat = world.training && new Combat(world.training)
-  const marker = new Vector3()
+  const placements = world.training ? [world.training.target, ...world.monsters] : world.monsters
+  const combat = world.fighter && new Combat(world.fighter, placements)
+  const markers = new Map<string, Vector3>()
+  const views = new Map<string, TargetView>()
   let heroView: HeroView
   let stage: ReturnType<typeof createVillage>
-  let training: TrainingView | undefined
   try {
+    for (const target of placements) {
+      const view = new TargetView(assets, target)
+      view.root.userData.targetId = target.id
+      views.set(target.id, view)
+      markers.set(target.id, new Vector3())
+    }
     heroView = new HeroView(assets)
     stage = createVillage(assets, world)
-    if (world.training) training = new TrainingView(assets.dummy, world.training.target)
   } catch (error) {
     renderer.dispose()
     throw error
@@ -52,24 +58,28 @@ export function startGame(
   sunlight.shadow.normalBias = 0.07
   scene.add(sunlight, sunlight.target, new HemisphereLight(0xdaedfa, 0x85926c, 1.65))
   scene.add(stage.root, heroView.root)
-  if (training) scene.add(training.root)
+  const targetRoots = [...views.values()].map((view) => view.root)
+  for (const root of targetRoots) scene.add(root)
   surface.append(renderer.domElement)
 
   let playing = false
-  function selectTraining(): void {
+  function selectTarget(id: string): void {
     if (!playing || !combat) return
-    combat.select()
+    combat.select(id)
   }
   const raycaster = new Raycaster()
   const pointer = new Vector2()
-  const pickTraining = (event: MouseEvent) => {
-    if (!playing || !training || event.button !== 0) return
+  const pickTarget = (event: MouseEvent) => {
+    if (!playing || !combat || event.button !== 0) return
     const rect = renderer.domElement.getBoundingClientRect()
     pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2)
     raycaster.setFromCamera(pointer, camera.object)
-    if (raycaster.intersectObject(training.root, true).length) selectTraining()
+    let hit: Object3D | undefined = raycaster.intersectObjects(targetRoots, true)[0]?.object
+    while (hit && typeof hit.userData.targetId !== 'string') hit = hit.parent ?? undefined
+    if (hit) selectTarget(hit.userData.targetId)
+    renderer.domElement.parentElement?.closest<HTMLElement>('main')?.focus()
   }
-  renderer.domElement.addEventListener('click', pickTraining)
+  renderer.domElement.addEventListener('click', pickTarget)
   let lastTime = 0
   let sampledSeconds = 0
   let frames = 0
@@ -110,16 +120,23 @@ export function startGame(
       impact = combat?.update(player.position, combatTime)
     }
     heroView.update(player, dt, combat?.attackPose)
-    if (combat) training?.update(combat, impact, dt)
+    if (combat) {
+      for (const [id, target] of combat.targets) {
+        views.get(id)?.update(target, combat.target === target, impact?.targetId === id ? impact : undefined, dt)
+      }
+    }
     camera.update(player.position, dt, playing)
     renderer.render(scene, camera.object)
-    if (playing && combat && training) renderCombat(combat, marker.copy(training.marker).project(camera.object), combat.inRange(player.position), impact)
+    if (playing && combat) {
+      for (const [id, view] of views) markers.get(id)?.copy(view.marker).project(camera.object)
+      renderCombat(combat, markers, combat.inRange(player.position), impact)
+    }
   })
 
   return {
     setQuality,
-    selectTraining,
-    deselectTraining() { combat?.deselect() },
+    selectTarget,
+    deselectTarget() { combat?.deselect() },
     attack() { if (playing && !document.hidden) combat?.attack(player.position) },
     resetTraining() { combat?.resetTarget() },
     play() {
@@ -131,10 +148,11 @@ export function startGame(
       document.removeEventListener('visibilitychange', resetClock)
       resizeObserver.disconnect()
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost)
-      renderer.domElement.removeEventListener('click', pickTraining)
+      renderer.domElement.removeEventListener('click', pickTarget)
       renderer.domElement.remove()
       heroView.dispose()
-      disposeObjects(scene)
+      for (const view of views.values()) view.dispose()
+      disposeObjects(scene, ...[...assets.all.values()].map((asset) => asset.scene))
       stage.dispose()
       sunlight.shadow.dispose()
       renderer.dispose()

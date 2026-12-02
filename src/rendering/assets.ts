@@ -1,16 +1,24 @@
 import { Box3, Mesh, Object3D, Texture, Vector3, type Material } from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import registry from '../content/monster-assets.json' with { type: 'json' }
+import type { MonsterTarget } from '../content/schema.ts'
+import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 
 const names = ['ranger', 'locomotion', 'tree', 'fern', 'rock', 'training-dummy', 'sword', 'combat'] as const
 
-export async function loadAssets(onProgress: (loaded: number, total: number) => void) {
+export async function loadAssets(monsters: readonly MonsterTarget[], onProgress: (loaded: number, total: number) => void) {
   const loader = new GLTFLoader()
   let loaded = 0
-  const pending = names.map(async (name) => {
+  const files = new Set<string>(names)
+  for (const { definition } of monsters) {
+    const model = registry.models[definition.model]
+    files.add(model.file)
+    if (definition.animations.idle) files.add(model.animationLibrary)
+  }
+  const pending = [...files].map(async (name) => {
     try {
       const asset = await loader.loadAsync(`${import.meta.env.BASE_URL}assets/${name}.glb`)
-      onProgress(++loaded, names.length)
-      return asset
+      onProgress(++loaded, files.size)
+      return [name, asset] as const
     } catch (cause) {
       throw new Error(`Falha ao carregar ${name}.glb.`, { cause })
     }
@@ -18,11 +26,19 @@ export async function loadAssets(onProgress: (loaded: number, total: number) => 
   const results = await Promise.allSettled(pending)
   const failure = results.find((item) => item.status === 'rejected')
   if (failure) {
-    for (const result of results) if (result.status === 'fulfilled') disposeObjects(result.value.scene)
+    for (const result of results) if (result.status === 'fulfilled') disposeObjects(result.value[1].scene)
     throw failure.reason
   }
-  const [ranger, locomotion, tree, fern, rock, dummy, sword, combat] = await Promise.all(pending)
-  return { ranger, locomotion, tree, fern, rock, dummy, sword, combat }
+  const all = new Map<string, GLTF>(await Promise.all(pending))
+  const get = (name: string) => {
+    const asset = all.get(name)
+    if (!asset) throw new Error(`Modelo indisponível: ${name}.`)
+    return asset
+  }
+  return {
+    all, get, ranger: get('ranger'), locomotion: get('locomotion'), tree: get('tree'), fern: get('fern'),
+    rock: get('rock'), dummy: get('training-dummy'), sword: get('sword'), combat: get('combat'),
+  }
 }
 
 export type Assets = Awaited<ReturnType<typeof loadAssets>>
@@ -39,11 +55,11 @@ export function normalizeModel(model: Object3D, size: number, axis: 'y' | 'width
   return group
 }
 
-export function disposeObjects(root: Object3D): void {
+export function disposeObjects(...roots: Object3D[]): void {
   const geometries = new Set<Mesh['geometry']>()
   const materials = new Set<Material>()
   const textures = new Set<Texture>()
-  root.traverse((object) => {
+  for (const root of roots) root.traverse((object) => {
     if (!(object instanceof Mesh)) return
     geometries.add(object.geometry)
     for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
