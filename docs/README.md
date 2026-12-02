@@ -3,9 +3,16 @@
 - [Estado do desenvolvimento](DEVELOPMENT_STATUS.md) reúne auditoria, progresso e limitações.
 - [Design do jogo](GAME_DESIGN.md) apresenta mundo e jogabilidade.
 - [Arquitetura](ARCHITECTURE.md) explica simulação, renderização e persistência.
+- [Entidades](ENTITY_SYSTEM.md), [Contratos de dados](DATA_SCHEMAS.md) e [Mapas](MAP_SYSTEM.md) explicam a estrutura em uso.
 - [Catálogo de assets](ASSET_CATALOG.md) registra modelos, origens e licenças.
 - [Personagens](CHARACTER_SYSTEM.md) registra o rig, os encaixes e a expansão modular.
 - [Sistema idle](IDLE_SYSTEM.md) descreve mineração, XP e salvamento.
 - [Economia](ECONOMY.md) registra o planejamento do marketplace.
 - [Controles](CONTROLS.md) documenta teclado, toque e opções gráficas.
 - [Publicação](DEPLOYMENT.md) cobre GitHub Pages e validação.
+
+## Sistemas planejados
+
+- [Combate básico](COMBAT_SYSTEM.md) e [Monstros](MONSTER_SYSTEM.md).
+- [NPCs](NPC_SYSTEM.md) e [Quests](QUEST_SYSTEM.md).
+- [Itens](ITEM_SYSTEM.md) e [Editores](EDITOR_ROADMAP.md).

@@ -1,5 +1,6 @@
 import { version } from '../package.json'
-import { hero, mining, type Quality } from './config.ts'
+import { hero, type Quality } from './config.ts'
+import { loadAurora } from './content/aurora.ts'
 import { Controls } from './input/controls.ts'
 import { startGame } from './game/game.ts'
 import type { MiningState } from './game/mining.ts'
@@ -59,7 +60,7 @@ function renderHud(state: MiningState, point: { x: number; y: number; z: number 
   if (lastState?.copper !== state.copper) inventory.value = String(state.copper)
   if (lastState?.xp !== state.xp) {
     xp.textContent = `${state.xp} XP`
-    level.textContent = `Nv. ${1 + Math.floor(state.xp / mining.xpPerLevel)}`
+    level.textContent = `Nv. ${state.level}`
   }
   saveWarning.hidden = saved
   marker.disabled = !state.inRange
@@ -103,13 +104,14 @@ async function initialize(): Promise<void> {
   retry.hidden = true
   let assets: Awaited<ReturnType<typeof loadAssets>> | undefined
   try {
+    const world = loadAurora()
     assets = await loadAssets((loaded, total) => {
       progress.max = total
       progress.value = loaded
       status.textContent = `Carregando modelos · ${loaded}/${total}`
     })
     lastState = undefined
-    game = startGame(element('surface'), controls, assets, quality.value as Quality, local, renderHud, reportFps, () => {
+    game = startGame(element('surface'), controls, assets, world, quality.value as Quality, local, renderHud, reportFps, () => {
       fail('A conexão com a GPU foi interrompida. Tente abrir a vila novamente.')
     })
     loading.hidden = true
@@ -117,7 +119,7 @@ async function initialize(): Promise<void> {
   } catch (error) {
     if (assets) for (const asset of Object.values(assets)) disposeObjects(asset.scene)
     console.error('Falha ao iniciar Destruição Arcana', error)
-    fail('Não foi possível abrir a vila. Confira se o navegador suporta WebGL 2 e tente novamente.')
+    fail('Não foi possível carregar a vila. Tente novamente.')
   }
 }
 

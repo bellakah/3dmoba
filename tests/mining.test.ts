@@ -1,27 +1,30 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mining } from '../src/config.ts'
+import { loadAurora } from '../src/content/aurora.ts'
 import { Mining } from '../src/game/mining.ts'
 import { PlayerMotion } from '../src/game/movement.ts'
 import { LocalProgress } from '../src/game/save.ts'
 
 const idle = { x: 0, z: 0, walk: false }
+const village = loadAurora()
+const mining = village.miningTarget
+const rules = mining.definition.rules
 
 test('approaches the vein from the spawn and grants copper and XP per complete action', () => {
-  const player = new PlayerMotion()
+  const player = new PlayerMotion(village)
   const awards: object[] = []
-  const activity = new Mining({ copper: 0, xp: 0 }, (progress) => awards.push({ ...progress }))
+  const activity = new Mining(mining, { copper: 0, xp: 0 }, (progress) => awards.push({ ...progress }))
   activity.start(player.position)
   for (let frame = 0; frame < 30 && activity.state(player.position).mode !== 'mining'; frame++) {
     activity.update(player, idle, 0.05, 0.05)
   }
   assert.equal(activity.state(player.position).mode, 'mining')
-  assert.ok(Math.hypot(player.position.x - mining.x, player.position.z - mining.z) <= mining.workRange)
+  assert.ok(Math.hypot(player.position.x - mining.x, player.position.z - mining.z) <= rules.workRange)
   for (let i = 0; i < 11; i++) activity.update(player, idle, 0.05, 0.25)
   assert.equal(awards.length, 0)
   assert.ok(activity.state(player.position).fraction > 0.9)
   activity.update(player, idle, 0.05, 0.25)
-  assert.deepEqual(awards, [{ copper: 1, xp: mining.xp }])
+  assert.deepEqual(awards, [{ copper: 1, xp: 10 }])
 
   activity.update(player, idle, 0.05, 0.25)
   activity.stop()
@@ -34,9 +37,9 @@ test('approaches the vein from the spawn and grants copper and XP per complete a
 })
 
 test('rejects mining beyond the interaction range', () => {
-  const player = new PlayerMotion()
-  player.position.x = mining.selectRange + 1
-  const activity = new Mining({ copper: 0, xp: 0 }, () => assert.fail('No award expected'))
+  const player = new PlayerMotion(village)
+  player.position.x = rules.selectRange + 1
+  const activity = new Mining(mining, { copper: 0, xp: 0 }, () => assert.fail('No award expected'))
   activity.start(player.position)
   assert.equal(activity.state(player.position).mode, 'idle')
 })

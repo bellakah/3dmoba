@@ -1,4 +1,4 @@
-# Economia e marketplace
+# Economia e marketplace · PLANEJADO
 
 A v0.0.1 produz um recurso local, minério de cobre. Fabricação, aprimoramento, consumíveis e taxas poderão consumir recursos conforme as próximas profissões forem testadas.
 

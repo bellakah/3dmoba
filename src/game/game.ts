@@ -1,5 +1,6 @@
 import { Color, DirectionalLight, Fog, HemisphereLight, PCFShadowMap, Scene, Vector3, WebGLRenderer } from 'three'
 import { graphics, type Quality } from '../config.ts'
+import type { MapContent } from '../content/schema.ts'
 import type { Controls } from '../input/controls.ts'
 import { createVillage } from '../rendering/village.ts'
 import { disposeObjects, type Assets } from '../rendering/assets.ts'
@@ -13,6 +14,7 @@ export function startGame(
   surface: HTMLElement,
   controls: Controls,
   assets: Assets,
+  world: MapContent,
   initialQuality: Quality,
   local: LocalProgress,
   renderHud: (state: MiningState, marker: Readonly<Vector3>, saved: boolean) => void,
@@ -24,14 +26,14 @@ export function startGame(
   const scene = new Scene()
   scene.background = new Color(0xa8c1a1)
   scene.fog = new Fog(0xa8c1a1, 37, 77)
-  const player = new PlayerMotion()
-  const mining = new Mining(local.progress, (progress) => local.write(progress))
+  const player = new PlayerMotion(world)
+  const mining = new Mining(world.miningTarget, local.progress, (progress) => local.write(progress))
   const marker = new Vector3()
   let heroView: HeroView
   let stage: ReturnType<typeof createVillage>
   try {
-    heroView = new HeroView(assets)
-    stage = createVillage(assets)
+    heroView = new HeroView(assets, world.miningTarget.definition.rules.seconds)
+    stage = createVillage(assets, world)
   } catch (error) {
     renderer.dispose()
     throw error

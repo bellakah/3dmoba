@@ -6,4 +6,6 @@ Kael usa o patrulheiro masculino completo de Modular Character Outfits. Seu rig 
 | --- | --- | --- | --- | --- | --- | --- |
 | `bronze-pickaxe` | `public/assets/pickaxe.glb` | Ferramenta, mão direita | Rígido, `hand_r` do patrulheiro | Atlas do Fantasy Props | CC0 1.0 | Visível durante a mineração |
 
-A v0.0.2 poderá definir slots para elmo, tronco, pernas, luvas, botas, ombreiras, arma, escudo, mochila, ferramenta e acessórios. Partes rígidas usam pontos de conexão e transformações por item. Partes deformáveis precisam de validação de pesos, matrizes de bind e partes do corpo a ocultar. Variantes de material podem reutilizar a geometria. A auditoria de pose está em [estado do desenvolvimento](DEVELOPMENT_STATUS.md).
+Os 65 nomes e pais dos ossos coincidem entre o patrulheiro, os braços modulares e o corpo masculino Universal Base. Os braços têm as mesmas transformações de repouso do patrulheiro. No corpo Universal Base, 56 ossos divergem em pelo menos uma transformação exportada.
+
+**PLANEJADO · Etapa 10**. A modularização poderá definir slots para elmo, tronco, pernas, luvas, botas, ombreiras, arma, escudo, mochila, ferramenta e acessórios. Partes rígidas usam pontos de conexão e transformações por item. Partes deformáveis precisam de validação de pesos, matrizes de bind e partes do corpo a ocultar. Variantes de material podem reutilizar a geometria.

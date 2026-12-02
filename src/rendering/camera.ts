@@ -1,5 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three'
-import { cameraView, type Point } from '../config.ts'
+import { cameraView } from '../config.ts'
+import type { Point } from '../content/schema.ts'
 
 export class VillageCamera {
   readonly object = new PerspectiveCamera(cameraView.fov, 1, 0.1, 140)

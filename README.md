@@ -19,4 +19,4 @@ npm run dev
 
 Abra o endereço exibido pelo Vite. Execute `npm test`, `npm run check` e `npm run build` para validar alterações.
 
-A [documentação](docs/README.md) reúne controles, arquitetura e catálogo. O [roadmap](ROADMAP.md) registra a evolução rumo ao MMORPG.
+A [documentação](docs/README.md) reúne controles, arquitetura e catálogo. A vila e a mineração usam [dados versionados](docs/DATA_SCHEMAS.md). O [roadmap](ROADMAP.md) organiza as etapas e os critérios de aprovação.

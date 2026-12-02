@@ -1,4 +1,4 @@
-import { mining, type Point } from '../config.ts'
+import type { MiningRules, MiningTarget, Point } from '../content/schema.ts'
 import type { MoveInput, PlayerMotion } from './movement.ts'
 
 export type MiningProgress = { copper: number; xp: number }
@@ -8,6 +8,7 @@ export type MiningState = MiningProgress & {
   fraction: number
   inRange: boolean
   blocked: boolean
+  level: number
 }
 
 const idleInput: MoveInput = { x: 0, z: 0, walk: false }
@@ -20,18 +21,22 @@ export class Mining {
   private readonly approach = { ...idleInput }
   private readonly progress: MiningProgress
   private readonly save: (progress: MiningProgress) => void
+  private readonly target: MiningTarget
+  private readonly rules: MiningRules
 
-  constructor(progress: MiningProgress, save: (progress: MiningProgress) => void) {
+  constructor(target: MiningTarget, progress: MiningProgress, save: (progress: MiningProgress) => void) {
+    this.target = target
+    this.rules = target.definition.rules
     this.progress = progress
     this.save = save
   }
 
   private distance(position: Point): number {
-    return Math.hypot(mining.x - position.x, mining.z - position.z)
+    return Math.hypot(this.target.x - position.x, this.target.z - position.z)
   }
 
   start(position: Point): void {
-    if (this.mode !== 'idle' || this.distance(position) > mining.selectRange) return
+    if (this.mode !== 'idle' || this.distance(position) > this.rules.selectRange) return
     this.blocked = false
     this.mode = 'approaching'
   }
@@ -44,8 +49,9 @@ export class Mining {
 
   state(position: Point): MiningState {
     return {
-      ...this.progress, mode: this.mode, fraction: this.elapsed / mining.seconds,
-      inRange: this.distance(position) <= mining.selectRange, blocked: this.blocked,
+      ...this.progress, mode: this.mode, fraction: this.elapsed / this.rules.seconds,
+      inRange: this.distance(position) <= this.rules.selectRange, blocked: this.blocked,
+      level: 1 + Math.floor(this.progress.xp / this.rules.xpPerLevel),
     }
   }
 
@@ -58,9 +64,9 @@ export class Mining {
 
     if (this.mode === 'approaching') {
       const distance = this.distance(player.position)
-      if (distance > mining.workRange) {
-        this.approach.x = (mining.x - player.position.x) / distance
-        this.approach.z = (mining.z - player.position.z) / distance
+      if (distance > this.rules.workRange) {
+        this.approach.x = (this.target.x - player.position.x) / distance
+        this.approach.z = (this.target.z - player.position.z) / distance
         player.update(this.approach, dt)
         this.blockedTime = player.motion === 'idle' ? this.blockedTime + dt : 0
         if (this.blockedTime >= 0.35) {
@@ -71,17 +77,18 @@ export class Mining {
       }
 
       player.update(idleInput, dt)
-      player.facing = Math.atan2(mining.x - player.position.x, mining.z - player.position.z)
+      player.facing = Math.atan2(this.target.x - player.position.x, this.target.z - player.position.z)
       this.mode = 'mining'
       return
     }
 
     this.elapsed += activeSeconds
-    if (this.elapsed < mining.seconds) return
+    const cycles = Math.floor(this.elapsed / this.rules.seconds)
+    if (!cycles) return
 
-    this.elapsed -= mining.seconds
-    this.progress.copper++
-    this.progress.xp += mining.xp
+    this.elapsed -= cycles * this.rules.seconds
+    this.progress.copper += cycles * this.rules.copper
+    this.progress.xp += cycles * this.rules.xp
     this.save(this.progress)
   }
 }

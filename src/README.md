@@ -1,6 +1,6 @@
 # Cliente do jogo
 
-`main.ts` inicia o jogo e liga o HUD. `config.ts` contém posições, alcances e recompensas.
+`main.ts` inicia o jogo e liga o HUD. `config.ts` contém parâmetros do jogador, da câmera e da qualidade gráfica. `content/` contém o mapa e o catálogo versionados, incluindo a posição do veio e as regras de mineração.
 
 - `game/movement.ts` resolve movimento e colisões.
 - `game/mining.ts` simula a atividade e calcula recompensas.

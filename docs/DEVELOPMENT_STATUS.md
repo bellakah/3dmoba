@@ -1,17 +1,27 @@
 # Estado do desenvolvimento
 
-A [branch de segurança](https://github.com/bellakah/3dmoba/tree/backup-moba-v0.0.1) preserva o MOBA funcional em `b2e5ae6`. O checkout local tem os arquivos da versão publicada e começou a tarefa sem commits nem remoto configurado. O GitHub continua sendo a referência do histórico.
+A v0.0.1 é a fundação jogável de [Destruição Arcana no GitHub Pages](https://bellakah.github.io/3dmoba/). A [branch de segurança](https://github.com/bellakah/3dmoba/tree/backup-moba-v0.0.1) preserva o MOBA em `b2e5ae6`. A pasta local foi auditada sem commits nem remoto configurado. O histórico publicado está no GitHub.
 
-## Auditoria da transformação
+## Etapa 01 · Auditoria da fundação
 
-- Reutilizar Vite, Three.js, TypeScript, o workflow de Pages, a inicialização com recuperação de WebGL, a câmera inclinada, o movimento com colisão, teclado e joystick.
-- Substituir bases, cristais, acampamentos e vida demonstrativa por uma vila, um veio de cobre e indicadores reais de atividade, mineração e inventário.
-- Reutilizar o patrulheiro, locomoção, árvore, samambaia e rocha. O catálogo registra as origens dos oito pacotes locais. O kit Medieval Village oferece peças de construção, o Fantasy Props inclui picareta de bronze e a UAL2 inclui um golpe de ferramenta reaproveitável.
-- Os 65 nomes e pais dos ossos coincidem entre o patrulheiro, os braços modulares e o corpo masculino Universal Base. Os braços têm as mesmas transformações de repouso do patrulheiro. No corpo Universal Base, 56 ossos divergem em pelo menos uma transformação exportada. O encaixe rígido em `hand_r` já é viável. A combinação de malhas deformáveis ainda exige validação de bind pose, proporções e sobreposição.
-- A fundação usa o patrulheiro já vestido. Trocas de armadura e personalização entram na v0.0.2.
+| Área | Estado real |
+| --- | --- |
+| Entrada e câmera | WASD, setas, Shift e joystick virtual em `src/input/controls.ts`. Câmera inclinada com acompanhamento em `src/rendering/camera.ts` |
+| Movimento e colisão | `src/game/movement.ts` integra caminhada, corrida, giro, limites retangulares e círculos de colisão por eixo |
+| Cena e mapa | A vila original era montada por `src/rendering/village.ts` com posições em `src/config.ts`. O carregador da Etapa 02 resolve as posições e colisões a partir de dados versionados |
+| Entidades e estado | O jogador tem estado mutável em `PlayerMotion`. A atividade usa `Mining`. O loop em `src/game/game.ts` coordena simulação, cena e HUD |
+| Mineração | Aproximação direta, ciclos de 3 s, inventário de cobre, XP, interrupção e pausa em aba oculta |
+| Persistência parcial | `src/game/save.ts` guarda minério e XP em `localStorage`. Progresso parcial, posição, contas e sincronização entre dispositivos estão fora da persistência atual |
+| Assets e animação | Sete GLBs CC0 no cliente. O patrulheiro anima locomoção e mineração e exibe a picareta em `hand_r`. Veja o [catálogo](ASSET_CATALOG.md) |
+| Dependências | Three.js 0.180, TypeScript 5.9, Vite 7.3 e Node 22.18+. O workflow existente faz build e publica a saída estática no GitHub Pages |
+| Sistemas futuros | Combate, monstros, NPCs, quests, editores, modularização, servidor e economia estão planejados no [roadmap](../ROADMAP.md) |
 
-## Fundação do RPG idle
+A validação da fundação publicada cobriu carregamento de modelos, câmera, movimento por teclado e joystick, mineração, cancelamento e recuperação do inventário no navegador. O joystick foi avaliado com ponteiro em uma janela de 390 × 844. Toque físico e desempenho sustentado em aparelhos reais seguem pendentes.
 
-- Vila 3D, tecla e joystick, veio interativo, aproximação direta, mineração, picareta, inventário, XP e salvamento local implementados.
-- Nove testes Node cobrem movimento, obstáculos, GLBs, alvos de animação, encaixe de ferramenta, ciclos de coleta, cancelamento, alcance e recuperação do inventário.
-- O ciclo roda na aba aberta e visível. O protótipo usa armazenamento do navegador. A integração com contas e a progressão offline estão previstas na v0.0.5.
+## Etapa 02 · Entidades e conteúdo
+
+A vila, os objetos posicionados e a definição de coleta usam dois JSONs com versão de formato, IDs e referências verificadas antes da criação da cena. O runtime fornece a mesma instância do veio para a simulação e a apresentação e deriva as colisões das posições resolvidas. O terreno decorativo, os modelos disponíveis e a iluminação usam a renderização existente.
+
+A suíte tem 12 testes. Além das regressões de movimento, mineração, persistência e integridade dos GLBs, verifica o carregamento, a validade das referências e a alteração de posicionamento e recompensa somente por meio dos dados.
+
+**Estado de entrega** AGUARDANDO APROVAÇÃO. Antes de iniciar a Etapa 03, Charles deve aceitar a Etapa 02 e autorizar o [primeiro combate com boneco de treino](COMBAT_SYSTEM.md).

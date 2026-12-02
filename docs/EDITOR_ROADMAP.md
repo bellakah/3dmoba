@@ -1,0 +1,13 @@
+# Editores · PLANEJADO
+
+Os editores serão entregues depois da validação dos formatos no jogo. A interface visual deverá ler, validar, pré-visualizar quando aplicável e exportar os mesmos documentos consumidos pelo runtime. IDs existentes devem continuar válidos após edição ou movimentação. Um arquivo inválido precisa indicar o problema e preservar a última versão utilizável.
+
+| Editor | Etapa | Funções previstas |
+| --- | --- | --- |
+| [Mapas](MAP_SYSTEM.md) | 07 | Criar, carregar e salvar mapas. Editar terreno, vegetação, iluminação, posição 3D, rotação, escala, colisões, NPCs, monstros, recursos, regiões, zonas, spawns e portais. Pré-visualizar antes de publicar |
+| [Monstros](MONSTER_SYSTEM.md) | 08 | Configurar atributos, modelo, animações, comportamento, combate, loot, XP e respawn |
+| [NPCs](NPC_SYSTEM.md) | 08 | Configurar identidade, modelo, animações, diálogo, condições, comércio, funções e quests disponíveis |
+| [Quests](QUEST_SYSTEM.md) | 08 | Editar NPCs de início e fim, requisitos, objetivos, quantidades, condições, dependências, recompensas e repetição |
+| [Itens](ITEM_SYSTEM.md) | 08 | Editar catálogo, ícones, modelos, raridades, atributos, requisitos, pilhas, negociação e slots |
+
+Cada editor de conteúdo tem autorização e teste próprios. O critério comum é carregar, editar, salvar, reabrir e executar conteúdo válido no jogo sem converter para um formato paralelo.

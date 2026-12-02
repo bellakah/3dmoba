@@ -14,7 +14,8 @@ Destruição Arcana é um RPG idle 3D de fantasia para navegador, com evolução
 | Local | Conteúdo |
 | --- | --- |
 | `src/main.ts`, `index.html`, `src/style.css` | Inicialização, menus e HUD |
-| `src/config.ts` | Parâmetros da vila, herói, câmera, mineração e gráficos |
+| `src/config.ts` | Parâmetros do herói, câmera e gráficos |
+| `src/content/` | Catálogo e mapa em JSON, contratos e validação |
 | `src/game/movement.ts` | Movimento, rotação e colisões |
 | `src/game/game.ts` | Loop, iluminação, redimensionamento e ciclo de vida |
 | `src/input/controls.ts` | Teclado e joystick |
@@ -26,6 +27,10 @@ Destruição Arcana é um RPG idle 3D de fantasia para navegador, com evolução
 | `.github/workflows/pages.yml` | Build e publicação automáticos |
 
 ## Regras
+
+Trabalhe em uma etapa principal por vez. Execute apenas o escopo autorizado e preserve a jogabilidade e a identidade visual. Entregue testes e documentação e aguarde o aceite antes de marcar a etapa como concluída. O início da etapa seguinte depende de autorização explícita.
+
+Separe definições das instâncias. Use IDs estáveis e formatos versionados e validados. Os editores deverão usar o contrato consumido pelo jogo. Acrescente estruturas quando houver necessidade técnica e um consumidor na etapa.
 
 Mantenha a simulação independente da renderização. Centralize parâmetros de jogo e mantenha assets e atributos do herói independentes. Valide o rig antes de reutilizar animações. Preserve os arquivos originais e publique somente recursos necessários com redistribuição autorizada. Credenciais e arquivos privados ficam fora do Git.
 

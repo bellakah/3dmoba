@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "definitions": [
+    {"id": "aurora-cottage", "kind": "prop", "visual": "house", "radius": 2.8},
+    {"id": "stone-well", "kind": "prop", "visual": "well", "radius": 1.25},
+    {"id": "gray-boulder", "kind": "prop", "visual": "rock", "radius": 1.05},
+    {"id": "common-tree", "kind": "prop", "visual": "tree", "radius": 0.65},
+    {"id": "common-fern", "kind": "prop", "visual": "fern", "radius": 0},
+    {"id": "copper-vein", "kind": "mining", "radius": 1.05, "rules": {"selectRange": 5.8, "workRange": 2.15, "seconds": 3, "copper": 1, "xp": 10, "xpPerLevel": 50}}
+  ]
+}

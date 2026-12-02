@@ -1,5 +1,5 @@
 import { AnimationMixer, Bone, Group, Mesh, Quaternion, RingGeometry, MeshBasicMaterial, DoubleSide, SkinnedMesh } from 'three'
-import { hero, mining as miningConfig } from '../config.ts'
+import { hero } from '../config.ts'
 import type { Motion, PlayerMotion } from '../game/movement.ts'
 import { type Assets, normalizeModel } from './assets.ts'
 
@@ -11,7 +11,7 @@ export class HeroView {
   private readonly actions
   private playing: Pose = 'idle'
 
-  constructor({ ranger, pickaxe, locomotion, mining }: Assets) {
+  constructor({ ranger, pickaxe, locomotion, mining }: Assets, miningSeconds: number) {
     const model = ranger.scene
     model.traverse((object) => {
       if (object instanceof Mesh) {
@@ -61,7 +61,7 @@ export class HeroView {
       idle: action(locomotion, 'Idle_Loop'),
       walk: action(locomotion, 'Walk_Loop'),
       run: action(locomotion, 'Jog_Fwd_Loop'),
-      mine: action(mining, 'TreeChopping_Loop').setDuration(miningConfig.seconds),
+      mine: action(mining, 'TreeChopping_Loop').setDuration(miningSeconds),
     }
     this.actions.idle.play()
     this.mixer.update(0)
