@@ -7,8 +7,8 @@
 | 03 · Fundação de combate | IMPLEMENTADA, COM ADAPTAÇÃO NA 03.1 | Atributos, seleção, alcance, dano e animações |
 | 03.1 · Transição para combate manual | CONCLUÍDA | Um golpe por comando, alcance, recuperação, vida, feedback, treino e compatibilidade do save |
 | 04.1 · Definição e carregamento de monstros | CONCLUÍDA | Dados, posicionamento, repouso, seleção e combate manual recebido |
-| 04.2 · Movimentação e animações | AGUARDANDO APROVAÇÃO | Movimento e transições de animação |
-| 04.3 · Inteligência artificial e patrulhamento | PLANEJADA | Comportamentos e rotas |
+| 04.2 — Movimentação e animações | CONCLUÍDA | Movimento e transições de animação |
+| 04.3 — Inteligência artificial e patrulhamento | AGUARDANDO APROVAÇÃO | Comportamento estático, deslocamento livre e patrulha |
 | 04.4 · Agressividade e perseguição | PLANEJADA | Detecção, perseguição e retorno |
 | 04.5 · Ataques contra o jogador | PLANEJADA | Golpes e impacto na vida do jogador |
 | 04.6 · Morte e respawn | PLANEJADA | Apresentação da morte e reaparecimento |
@@ -24,4 +24,4 @@
 | 12 · Personagens modulares | PLANEJADA | Corpo, esqueleto, armas, armaduras, acessórios e compatibilidade Quaternius |
 | 13 · Sistemas avançados | PLANEJADA | Classes, habilidades, árvores, grupos, guildas, masmorras, chefes, portais, expansão e marketplace. Dividir antes de implementar |
 
-Combate automático, mineração automática, progressão offline, profissões e RMT estão **suspensos**. A retomada exige autorização explícita. A Etapa 03.1 foi aprovada. A Etapa 04.1 foi aprovada. A Etapa 04.3 depende do aceite da 04.2 e de autorização própria. Veja o [estado do desenvolvimento](docs/DEVELOPMENT_STATUS.md).
+Combate automático, mineração automática, progressão offline, profissões e RMT estão **suspensos**. A retomada exige autorização explícita. A Etapa 03.1 foi aprovada. A Etapa 04.1 foi aprovada. A Etapa 04.4 depende do aceite da 04.3 e de autorização própria. Veja o [estado do desenvolvimento](docs/DEVELOPMENT_STATUS.md).

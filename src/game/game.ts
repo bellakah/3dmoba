@@ -9,6 +9,7 @@ import { HeroView } from '../rendering/hero.ts'
 import { TargetView } from '../rendering/target.ts'
 import { PlayerMotion } from './movement.ts'
 import { Combat, type CombatImpact } from './combat.ts'
+import { MonsterBrain } from './monster-behavior.ts'
 
 export function startGame(
   surface: HTMLElement,
@@ -27,11 +28,18 @@ export function startGame(
   scene.fog = new Fog(0xa8c1a1, 37, 77)
   const placements = world.training ? [world.training.target, ...world.monsters] : world.monsters
   const combat = world.fighter && new Combat(world.fighter, placements)
-  const movingTargets = [...(combat?.targets.values() ?? [])].flatMap((target) =>
-    target.movement ? [{ target, motion: target.movement }] : [])
+  const brains = new Map<string, MonsterBrain>()
+  const movingTargets = world.monsters.flatMap((placement) => {
+    const target = combat && combat.targets.get(placement.id)
+    if (!target || !target.movement) return []
+    const brain = new MonsterBrain(target.movement, placement.behavior, world)
+    if (!target.health) brain.defeat()
+    brains.set(placement.id, brain)
+    return [target.movement]
+  })
   const obstacles = [
     ...world.obstacles.filter((obstacle) => !obstacle.monsterId),
-    ...movingTargets.map(({ motion }) => motion.position).filter(({ radius }) => radius > 0),
+    ...movingTargets.map(({ position }) => position).filter(({ radius }) => radius > 0),
   ]
   const player = new PlayerMotion({ ...world, obstacles })
   const monsterObstacles = [...obstacles, {
@@ -130,10 +138,9 @@ export function startGame(
     let impact: CombatImpact | undefined
     if (playing && !document.hidden) {
       player.update(controls.read(), dt)
-      for (const { target, motion } of movingTargets) {
-        if (target.health) motion.update(monsterObstacles, dt)
-      }
+      for (const brain of brains.values()) brain.update(monsterObstacles, dt)
       impact = combat?.update(player.position, combatTime)
+      if (impact?.defeated) brains.get(impact.targetId)?.defeat()
     }
     if (import.meta.env.DEV) debug?.update()
     heroView.update(player, dt, combat?.attackPose)
@@ -162,7 +169,7 @@ export function startGame(
       if (import.meta.env.DEV && combat && movingTargets.length) {
         const targets = combat.targets
         void import('../dev/monster-controls.ts').then(({ mountMonsterControls }) => {
-          if (!disposed) debug = mountMonsterControls(surface.parentElement!, world, targets)
+          if (!disposed) debug = mountMonsterControls(surface.parentElement!, world, targets, brains)
         })
       }
     },

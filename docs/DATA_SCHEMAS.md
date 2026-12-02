@@ -29,3 +29,16 @@ O treino atual aceita uma instância `training`. A vida máxima é inteira posit
 A escala final do monstro multiplica a escala da definição e da instância, incluindo o efeito sobre a colisão. A definição aceita velocidade positiva e reutiliza as regras de atributos de combate do boneco. A vida pertence à instância em execução. `speed` é a velocidade de caminhada em unidades por segundo. A corrida usa 1,6 vezes esse valor. Uma ordem só é aceita se o papel `walk` ou `run` correspondente estiver configurado. `radius` e ambas as escalas definem o raio físico. X/Z e `yaw` no mapa representam o spawn e a orientação inicial.
 
 **PLANEJADO**. Cada domínio novo estenderá os contratos quando houver um consumidor no jogo. Mudanças incompatíveis exigem nova versão e migração ou mensagem explícita de incompatibilidade. Os editores deverão carregar e exportar esses mesmos contratos e executar a validação compartilhada.
+
+## Comportamento e rotas
+
+| Local | Campo | Contrato |
+| --- | --- | --- |
+| Definição em `entities.json` | `behaviors.wander`, `behaviors.patrol` | Perfis opcionais que exigem animação `walk` |
+| Perfil móvel | `waitMin`, `waitMax`, `decisionInterval` | Segundos finitos. `0 ≤ waitMin ≤ waitMax` e `decisionInterval > 0` |
+| Perfil `wander` | `radius`, `blocked` | Raio positivo em unidades de mapa a partir do spawn. Política `resample` ou `retry` |
+| Perfil `patrol` | `blocked` | Política `skip` ou `retry` |
+| Instância em `aurora.json` | `behavior` | `static`, `wander` ou `patrol`. Omissão equivale a `static` |
+| Instância de patrulha | `patrolPoints` | Vetor ordenado de objetos `{x,z}`, com ao menos dois pontos distintos e margem para o raio físico |
+
+`src/content/schema.ts` rejeita perfis ausentes, valores inválidos, spawn móvel ou pontos de patrulha fora dos limites. O formato continua na versão 1. A IA usa o `speed` existente e o editor terá a mesma validação. Quando um disco de deslocamento livre intercepta a borda do mapa, o destino é limitado pelo mapa com a margem de colisão.

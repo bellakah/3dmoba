@@ -1,6 +1,7 @@
 import type { MapContent, MonsterTarget, Obstacle, Point } from '../content/schema.ts'
 
 export type MonsterPace = 'walk' | 'run'
+export type MonsterMotionResult = 'arrived' | 'blocked'
 type Bounds = Pick<MapContent, 'halfWidth' | 'halfLength'>
 export const monsterRunMultiplier = 1.6
 const turnSpeed = 10
@@ -16,7 +17,7 @@ export class MonsterMotion {
   private pace: MonsterPace = 'walk'
   private readonly animations: MonsterTarget['definition']['animations']
 
-  constructor(target: MonsterTarget) {
+  constructor(target: Pick<MonsterTarget, 'x' | 'z' | 'yaw' | 'scale' | 'definition'>) {
     this.spawn = { x: target.x, z: target.z }
     this.position = { ...this.spawn, radius: target.definition.radius * target.scale }
     this.facing = target.yaw
@@ -43,7 +44,7 @@ export class MonsterMotion {
     this.motion = 'idle'
   }
 
-  update(obstacles: readonly Obstacle[], elapsed: number): void {
+  update(obstacles: readonly Obstacle[], elapsed: number): MonsterMotionResult | undefined {
     if (!this.destination || elapsed <= 0) return
     const { x, z, radius } = this.position
     const dx = this.destination.x - x
@@ -51,7 +52,7 @@ export class MonsterMotion {
     const distance = Math.hypot(dx, dz)
     if (distance === 0) {
       this.stop()
-      return
+      return 'arrived'
     }
 
     const seconds = Math.min(elapsed, 0.05)
@@ -72,7 +73,7 @@ export class MonsterMotion {
     })
     if (blocked) {
       this.stop()
-      return
+      return 'blocked'
     }
 
     const angle = Math.atan2(nx, nz) - this.facing
@@ -81,6 +82,7 @@ export class MonsterMotion {
       this.position.x = this.destination.x
       this.position.z = this.destination.z
       this.stop()
+      return 'arrived'
     } else {
       this.position.x += nx * step
       this.position.z += nz * step

@@ -1,8 +1,12 @@
 # Estado do desenvolvimento
 
-## Etapa 04.2 · Aguardando aprovação
+## Etapa 04.3 — Aguardando aprovação
 
-Os espectros aceitam comandos individuais no painel de desenvolvimento. A posição em execução é usada pelas colisões, pelo alcance e pela cena. As criaturas permanecem passivas em produção. Os 28 testes cobrem ordem, velocidade, limites, rotação, colisões, alcance no impacto, derrota e regressões. A Etapa 04.3 depende de aprovação e autorização.
+A trilha agora tem um espectro estático, um errante e um patrulheiro. As decisões pausam com a aba oculta e terminam no impacto fatal. Os 34 testes cobrem as regressões anteriores e os novos casos de ordem cíclica, limites, bloqueios, espera, depuração, derrota e compatibilidade. TypeScript e build de produção passaram. A Etapa 04.4 exige nova autorização.
+
+## Etapa 04.2 — Concluída
+
+O painel de desenvolvimento mantém as ordens de caminhada, corrida e parada. A versão pública da 04.2 foi verificada antes da 04.3: um golpe exibiu −12 e reduziu a vida do espectro de 36/36 para 24/36.
 
 ## Etapa 04.1 · Concluída
 

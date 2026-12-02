@@ -2,6 +2,13 @@ import monsterAssets from './monster-assets.json' with { type: 'json' }
 
 export type Point = { x: number; z: number }
 export type Obstacle = Readonly<Point & { radius: number; monsterId?: string }>
+type DecisionTiming = Readonly<{ waitMin: number; waitMax: number; decisionInterval: number }>
+type WanderBehavior = DecisionTiming & Readonly<{ type: 'wander'; radius: number; blocked: 'retry' | 'resample' }>
+type PatrolBehavior = DecisionTiming & Readonly<{ type: 'patrol'; blocked: 'retry' | 'skip' }>
+export type MonsterBehavior =
+  | Readonly<{ type: 'static' }>
+  | WanderBehavior
+  | (PatrolBehavior & Readonly<{ points: readonly Readonly<Point>[] }>)
 export const minimumAttackInterval = 0.25
 
 export type CombatAttributes = Readonly<{
@@ -32,6 +39,7 @@ type MonsterDefinition = Readonly<{
   speed: number
   model: keyof typeof monsterAssets.models
   animations: Readonly<Partial<Record<'idle' | 'walk' | 'run' | 'attack' | 'death', string>>>
+  behaviors: Readonly<{ wander?: WanderBehavior; patrol?: PatrolBehavior }>
 }> & CombatProfile
 
 export type MiningRules = Readonly<{
@@ -59,7 +67,7 @@ export type MapEntity = Readonly<Point & {
 
 export type MiningTarget = MapEntity & { definition: MiningDefinition }
 export type TrainingTarget = MapEntity & { definition: TrainingDefinition }
-export type MonsterTarget = MapEntity & { definition: MonsterDefinition }
+export type MonsterTarget = MapEntity & { definition: MonsterDefinition; behavior: MonsterBehavior }
 export type CombatTarget = TrainingTarget | MonsterTarget
 export type TrainingContent = Readonly<{ player: CombatProfile; target: TrainingTarget }>
 
@@ -145,6 +153,30 @@ function parseCombatProfile(entry: Record<string, unknown>, field: string): Comb
   return { attributes, initialHealth }
 }
 
+function parseBehaviors(value: unknown, field: string): MonsterDefinition['behaviors'] {
+  if (value === undefined) return {}
+  const data = record(value, field)
+  const behaviors: { wander?: WanderBehavior; patrol?: PatrolBehavior } = {}
+  for (const [type, settings] of Object.entries(data)) {
+    const path = `${field}.${type}`
+    if (type !== 'wander' && type !== 'patrol') invalid(path)
+    const entry = record(settings, path)
+    const waitMin = finite(entry.waitMin, `${path}.waitMin`)
+    const waitMax = finite(entry.waitMax, `${path}.waitMax`)
+    if (waitMin < 0 || waitMax < waitMin) invalid(`${path}.waitMin/waitMax`)
+    const timing = { waitMin, waitMax, decisionInterval: positive(entry.decisionInterval, `${path}.decisionInterval`) }
+    const blocked = entry.blocked
+    if (type === 'wander') {
+      if (blocked !== 'retry' && blocked !== 'resample') invalid(`${path}.blocked`)
+      behaviors.wander = { ...timing, type, blocked, radius: positive(entry.radius, `${path}.radius`) }
+    } else {
+      if (blocked !== 'retry' && blocked !== 'skip') invalid(`${path}.blocked`)
+      behaviors.patrol = { ...timing, type, blocked }
+    }
+  }
+  return behaviors
+}
+
 function parseDefinition(value: unknown, field: string): EntityDefinition | FighterDefinition {
   const entry = record(value, field)
   const key = id(entry.id, `${field}.id`)
@@ -171,10 +203,12 @@ function parseDefinition(value: unknown, field: string): EntityDefinition | Figh
       if (typeof reference !== 'string' || !asset.clips.some((clip) => clip === reference)) invalid(`${field}.animations.${role}`)
       clips[role] = reference
     }
+    const behaviors = parseBehaviors(entry.behaviors, `${field}.behaviors`)
+    if ((behaviors.wander || behaviors.patrol) && !clips.walk) invalid(`${field}.animations.walk`)
     return {
       ...profile, kind: 'monster', model: entry.model as keyof typeof monsterAssets.models,
       scale: positive(entry.scale, `${field}.scale`), speed: positive(entry.speed, `${field}.speed`),
-      animations: clips,
+      animations: clips, behaviors,
     }
   }
 
@@ -215,11 +249,31 @@ export function loadMap(source: unknown, catalog: unknown): MapContent {
   const mapId = id(map.id, 'mapa.id')
   const halfWidth = positive(map.halfWidth, 'mapa.halfWidth')
   const halfLength = positive(map.halfLength, 'mapa.halfLength')
-  function position(data: Record<string, unknown>, field: string): Point {
+  function position(data: Record<string, unknown>, field: string, margin = 0): Point {
     const x = finite(data.x, `${field}.x`)
     const z = finite(data.z, `${field}.z`)
-    if (Math.abs(x) > halfWidth || Math.abs(z) > halfLength) invalid(`${field} fora dos limites`)
+    if (Math.abs(x) > halfWidth - margin || Math.abs(z) > halfLength - margin) invalid(`${field} fora dos limites`)
     return { x, z }
+  }
+
+  function resolveBehavior(entry: Record<string, unknown>, definition: MonsterDefinition, radius: number, field: string): MonsterBehavior {
+    const type = entry.behavior === undefined ? 'static' : entry.behavior
+    if (type !== 'patrol' && entry.patrolPoints !== undefined) invalid(`${field}.patrolPoints`)
+    if (type === 'static') return { type }
+    if (type !== 'wander' && type !== 'patrol') invalid(`${field}.behavior`)
+    position(entry, field, radius)
+    if (type === 'wander' && definition.behaviors.wander) return definition.behaviors.wander
+    if (type === 'patrol' && definition.behaviors.patrol) {
+      const path = `${field}.patrolPoints`
+      const points = list(entry.patrolPoints, path).map((value, index) => {
+        const at = `${path}[${index}]`
+        return position(record(value, at), at, radius)
+      })
+      const first = points[0]
+      if (!first || !points.some(({ x, z }) => x !== first.x || z !== first.z)) invalid(path)
+      return { ...definition.behaviors.patrol, points }
+    }
+    return invalid(`${field}.behavior`)
   }
 
   const spawn = position(record(map.spawn, 'mapa.spawn'), 'mapa.spawn')
@@ -249,6 +303,7 @@ export function loadMap(source: unknown, catalog: unknown): MapContent {
     const point = position(entry, field)
     const radius = finite(definition.radius * scale, `${field}.raio escalado`)
     const placement = { id: key, ...point, yaw, scale }
+    if (definition.kind !== 'monster' && (entry.behavior !== undefined || entry.patrolPoints !== undefined)) invalid(`${field}.behavior`)
     let roof: number | undefined
     if (entry.roof !== undefined) {
       roof = finite(entry.roof, `${field}.roof`)
@@ -266,7 +321,7 @@ export function loadMap(source: unknown, catalog: unknown): MapContent {
       trainingTarget = { ...placement, definition }
       entities.set(key, trainingTarget)
     } else if (definition.kind === 'monster') {
-      const monster = { ...placement, definition }
+      const monster = { ...placement, definition, behavior: resolveBehavior(entry, definition, radius, field) }
       monsters.push(monster)
       entities.set(key, monster)
     } else {

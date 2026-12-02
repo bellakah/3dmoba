@@ -1,10 +1,16 @@
 # Histórico
 
+## Etapa 04.3 — Comportamento e patrulhamento
+
+- Três espectros com comportamentos independentes: estático, deslocamento livre e patrulha cíclica.
+- A IA usa o relógio da simulação e a locomoção existente. Bloqueios encerram a ordem e iniciam uma espera.
+- Verificação pendente da 04.2 concluída no GitHub Pages: um golpe exibiu −12 e reduziu a vida do espectro de 36/36 para 24/36.
+
 ## Etapa 04.2 · Movimentação e animações de monstros
 
 - Ordens individuais de caminhada, corrida e parada em desenvolvimento.
 - Posição compartilhada por colisões, combate e renderização, com parada por obstáculo ou derrota.
-- Transições entre repouso, caminhada e corrida. Produção mantém os monstros em repouso.
+- Transições entre repouso, caminhada e corrida. Naquela etapa, os monstros ainda ficavam em repouso em produção.
 
 ## Etapa 04.1 · Fundação de monstros
 

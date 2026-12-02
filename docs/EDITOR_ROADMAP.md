@@ -10,8 +10,8 @@ Os editores serão entregues depois da validação dos formatos no jogo. A inter
 | [Quests](QUEST_SYSTEM.md) | 10 | Editar NPCs de início e fim, requisitos, objetivos, quantidades, condições, dependências, recompensas e repetição |
 | [Itens](ITEM_SYSTEM.md) | 10 | Editar catálogo, ícones, modelos, raridades, atributos, requisitos, pilhas, negociação e slots |
 
-Monstros já usam IDs estáveis, referências a assets, posições e atributos validados. O editor de monstros deverá chamar a validação do próprio jogo para esses dados. Comportamento e recompensas passam a ser editáveis quando seus contratos entrarem no cliente.
+Monstros já usam IDs estáveis, referências a assets, posições e atributos validados. O editor de monstros deverá chamar a validação do próprio jogo para esses dados. O comportamento já tem contrato em uso. As recompensas passam a ser editáveis quando seu contrato entrar no cliente.
 
-O editor de monstros terá campos para velocidade, raio de colisão, modelo e animações. O de mapas usará spawn e orientação inicial existentes. Áreas de movimentação e rotas serão definidas em etapas futuras.
+O editor de monstros terá campos para velocidade, raio de colisão, modelo e animações. O de mapas usará spawn e orientação inicial existentes. O editor de monstros configurará os perfis, o raio, as esperas e a política de recuperação. O editor de mapas selecionará o perfil por instância e permitirá ordenar os pontos de patrulha com a validação de limites do jogo.
 
 Cada editor de conteúdo tem autorização e teste próprios. O critério comum é carregar, editar, salvar, reabrir e executar conteúdo válido no jogo sem converter para um formato paralelo.
