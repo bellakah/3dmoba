@@ -15,3 +15,5 @@ Monstros já usam IDs estáveis, referências a assets, posições e atributos v
 O editor de monstros terá campos para velocidade, raio de colisão, modelo e animações. O de mapas usará spawn e orientação inicial existentes. O editor de monstros configurará os perfis, o raio, as esperas e a política de recuperação. O editor de mapas selecionará o perfil por instância e permitirá ordenar os pontos de patrulha com a validação de limites do jogo.
 
 Cada editor de conteúdo tem autorização e teste próprios. O critério comum é carregar, editar, salvar, reabrir e executar conteúdo válido no jogo sem converter para um formato paralelo.
+
+O editor de monstros poderá configurar perfis de agressividade, raios, intervalo, duração e recuperação de bloqueios com a validação compartilhada. O editor de mapas poderá visualizar a área de detecção em torno da posição do monstro e o limite de perseguição em torno do spawn, junto com as rotas.

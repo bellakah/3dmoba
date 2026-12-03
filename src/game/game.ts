@@ -32,16 +32,21 @@ export function startGame(
   const movingTargets = world.monsters.flatMap((placement) => {
     const target = combat && combat.targets.get(placement.id)
     if (!target || !target.movement) return []
-    const brain = new MonsterBrain(target.movement, placement.behavior, world)
+    const brain = new MonsterBrain(target.movement, placement.behavior, world, Math.random, {
+      hostility: placement.hostility, attackRange: target.final.attackRange,
+    })
     if (!target.health) brain.defeat()
     brains.set(placement.id, brain)
     return [target.movement]
   })
+  const sightSolids = world.obstacles.filter((obstacle) => !obstacle.monsterId)
   const obstacles = [
-    ...world.obstacles.filter((obstacle) => !obstacle.monsterId),
+    ...sightSolids,
     ...movingTargets.map(({ position }) => position).filter(({ radius }) => radius > 0),
   ]
   const player = new PlayerMotion({ ...world, obstacles })
+  const pursuitTarget = { id: 'kael', position: player.position, radius: hero.radius }
+  const pursuitCandidates = [pursuitTarget]
   const monsterObstacles = [...obstacles, {
     get x() { return player.position.x },
     get z() { return player.position.z },
@@ -138,9 +143,11 @@ export function startGame(
     let impact: CombatImpact | undefined
     if (playing && !document.hidden) {
       player.update(controls.read(), dt)
-      for (const brain of brains.values()) brain.update(monsterObstacles, dt)
+      const candidates = combat && combat.player.health > 0 ? pursuitCandidates : []
+      for (const brain of brains.values()) brain.update(monsterObstacles, dt, candidates, sightSolids)
       impact = combat?.update(player.position, combatTime)
       if (impact?.defeated) brains.get(impact.targetId)?.defeat()
+      else if (impact) brains.get(impact.targetId)?.receiveHit(pursuitTarget, impact.damage)
     }
     if (import.meta.env.DEV) debug?.update()
     heroView.update(player, dt, combat?.attackPose)

@@ -35,10 +35,25 @@ A escala final do monstro multiplica a escala da definição e da instância, in
 | Local | Campo | Contrato |
 | --- | --- | --- |
 | Definição em `entities.json` | `behaviors.wander`, `behaviors.patrol` | Perfis opcionais que exigem animação `walk` |
-| Perfil móvel | `waitMin`, `waitMax`, `decisionInterval` | Segundos finitos. `0 ≤ waitMin ≤ waitMax` e `decisionInterval > 0` |
+| Perfil móvel | `waitMin`, `waitMax`, `decisionInterval` | Segundos finitos. `0 <= waitMin <= waitMax` e `decisionInterval > 0` |
 | Perfil `wander` | `radius`, `blocked` | Raio positivo em unidades de mapa a partir do spawn. Política `resample` ou `retry` |
 | Perfil `patrol` | `blocked` | Política `skip` ou `retry` |
 | Instância em `aurora.json` | `behavior` | `static`, `wander` ou `patrol`. Omissão equivale a `static` |
 | Instância de patrulha | `patrolPoints` | Vetor ordenado de objetos `{x,z}`, com ao menos dois pontos distintos e margem para o raio físico |
 
 `src/content/schema.ts` rejeita perfis ausentes, valores inválidos, spawn móvel ou pontos de patrulha fora dos limites. O formato continua na versão 1. A IA usa o `speed` existente e o editor terá a mesma validação. Quando um disco de deslocamento livre intercepta a borda do mapa, o destino é limitado pelo mapa com a margem de colisão.
+
+## Agressividade
+
+`entities.json` aceita perfis opcionais em `hostility.neutral` e `hostility.aggressive`. A instância em `aurora.json` escolhe `hostility: "passive" | "neutral" | "aggressive"`, independentemente de `behavior`. A omissão mantém o perfil passivo em mapas antigos.
+
+| Campo | Validação e significado |
+| --- | --- |
+| `detectionRadius` | Raio positivo em unidades de mapa. Usado na aquisição por distância do perfil agressivo. O neutro adquire por dano efetivo |
+| `leashRadius` | Raio em torno do spawn para monstro e alvo, no mínimo igual ao raio de detecção |
+| `updateInterval` | Segundos positivos entre buscas, atualizações de destino e tentativas de retorno |
+| `chaseTimeout` | Segundos positivos, no mínimo iguais a `updateInterval`. Inclui tempo em alcance |
+| `blockTimeout` | Segundos positivos de tolerância sem avanço após bloqueio |
+| `returnPace` | `walk` ou `run`, com clipe correspondente. Volta ao spawn e retoma a rotina |
+
+`src/content/schema.ts` valida números finitos, referência do perfil, animação de retorno e margem do spawn para o colisor. Velocidade, raio físico e alcance de ataque continuam nos atributos existentes.

@@ -1,5 +1,11 @@
 # Histórico
 
+## Etapa 04.4 — Agressividade e perseguição
+
+- Os três Espectros da Trilha demonstram os perfis passivo, neutro e agressivo.
+- Perseguição com linha de visão na detecção, atualização de alvo, parada em alcance e retorno ao spawn por movimento.
+- A perseguição e o retorno preservam a vida atual. Kael continua usando o combate manual e mantém sua vida durante as aproximações dos espectros.
+
 ## Etapa 04.3 — Comportamento e patrulhamento
 
 - Três espectros com comportamentos independentes: estático, deslocamento livre e patrulha cíclica.

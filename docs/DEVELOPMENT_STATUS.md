@@ -1,8 +1,12 @@
 # Estado do desenvolvimento
 
-## Etapa 04.3 — Aguardando aprovação
+## Etapa 04.4 — Aguardando aprovação
 
-A trilha agora tem um espectro estático, um errante e um patrulheiro. As decisões pausam com a aba oculta e terminam no impacto fatal. Os 34 testes cobrem as regressões anteriores e os novos casos de ordem cíclica, limites, bloqueios, espera, depuração, derrota e compatibilidade. TypeScript e build de produção passaram. A Etapa 04.4 exige nova autorização.
+Os três perfis de agressividade funcionam junto à locomoção anterior. Os testes em `tests/monster-pursuit.test.ts` cobrem detecção, reação ao dano real, perseguição, alcance, bloqueio, desistência, retorno, derrota e compatibilidade. Ataques dos monstros pertencem à Etapa 04.5 e dependem de autorização.
+
+## Etapa 04.3 — Concluída
+
+A trilha agora tem um espectro estático, um errante e um patrulheiro. As decisões pausam com a aba oculta e terminam no impacto fatal. Os 34 testes cobrem as regressões anteriores e os novos casos de ordem cíclica, limites, bloqueios, espera, depuração, derrota e compatibilidade. TypeScript e build de produção passaram.
 
 ## Etapa 04.2 — Concluída
 

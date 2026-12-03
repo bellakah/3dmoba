@@ -6,6 +6,19 @@ type Bounds = Pick<MapContent, 'halfWidth' | 'halfLength'>
 export const monsterRunMultiplier = 1.6
 const turnSpeed = 10
 
+function intersectsCircle(ox: number, oz: number, nx: number, nz: number, length: number, radius: number): boolean {
+  const projection = Math.min(length, Math.max(0, ox * nx + oz * nz))
+  return (ox - nx * projection) ** 2 + (oz - nz * projection) ** 2 < radius ** 2
+}
+
+export function hasClearSight(from: Readonly<Point>, to: Readonly<Point>, solids: readonly Obstacle[]): boolean {
+  const dx = to.x - from.x
+  const dz = to.z - from.z
+  const length = Math.hypot(dx, dz)
+  return length === 0 || !solids.some(({ x, z, radius }) =>
+    intersectsCircle(x - from.x, z - from.z, dx / length, dz / length, length, radius))
+}
+
 export class MonsterMotion {
   readonly spawn: Readonly<Point>
   readonly position: Point & { readonly radius: number }
@@ -44,6 +57,14 @@ export class MonsterMotion {
     this.motion = 'idle'
   }
 
+  turnToward(target: Readonly<Point>, seconds: number): void {
+    const dx = target.x - this.position.x
+    const dz = target.z - this.position.z
+    if (dx === 0 && dz === 0) return
+    const angle = Math.atan2(dx, dz) - this.facing
+    this.facing += Math.atan2(Math.sin(angle), Math.cos(angle)) * -Math.expm1(-turnSpeed * seconds)
+  }
+
   update(obstacles: readonly Obstacle[], elapsed: number): MonsterMotionResult | undefined {
     if (!this.destination || elapsed <= 0) return
     const { x, z, radius } = this.position
@@ -68,16 +89,14 @@ export class MonsterMotion {
       const projection = ox * nx + oz * nz
       // Permit leaving an initial overlap, but never allow moving further into it.
       if (ox * ox + oz * oz < clearance ** 2 && projection <= 0) return false
-      const nearest = Math.min(step, Math.max(0, projection))
-      return (ox - nx * nearest) ** 2 + (oz - nz * nearest) ** 2 < clearance ** 2
+      return intersectsCircle(ox, oz, nx, nz, step, clearance)
     })
     if (blocked) {
       this.stop()
       return 'blocked'
     }
 
-    const angle = Math.atan2(nx, nz) - this.facing
-    this.facing += Math.atan2(Math.sin(angle), Math.cos(angle)) * -Math.expm1(-turnSpeed * seconds)
+    this.turnToward(this.destination, seconds)
     if (step === distance) {
       this.position.x = this.destination.x
       this.position.z = this.destination.z

@@ -13,4 +13,6 @@
 
 - Avaliar navmesh ou busca de caminhos, como A*, quando criaturas precisarem contornar obstáculos ou seguir rotas que segmentos retos não atendam.
 
+- Rever retornos com bloqueio persistente e a precisão da linha de visão. Ela usa os círculos X/Z do mapa na aquisição agressiva. A perseguição e o retorno mantêm trajetos retos.
+
 O [roadmap](../ROADMAP.md) define a ordem e a autorização de cada etapa.

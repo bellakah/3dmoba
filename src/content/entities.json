@@ -14,6 +14,10 @@
       "radius": 0.52, "scale": 0.92, "speed": 2.5, "model": "wraith-ranger",
       "attributes": {"maxHealth":36,"physicalAttack":8,"physicalDefense":6,"attackRange":1.4,"attackInterval":1.6},
       "animations": {"idle":"Idle_Loop","walk":"Walk_Loop","run":"Jog_Fwd_Loop"},
+      "hostility": {
+        "neutral": {"detectionRadius":4,"leashRadius":7,"updateInterval":0.2,"chaseTimeout":9,"blockTimeout":1.4,"returnPace":"walk"},
+        "aggressive": {"detectionRadius":4.5,"leashRadius":7,"updateInterval":0.2,"chaseTimeout":9,"blockTimeout":1.4,"returnPace":"walk"}
+      },
       "behaviors": {
         "wander": {"radius":2.2,"waitMin":0.7,"waitMax":1.5,"decisionInterval":0.5,"blocked":"resample"},
         "patrol": {"waitMin":0.5,"waitMax":0.8,"decisionInterval":0.5,"blocked":"skip"}

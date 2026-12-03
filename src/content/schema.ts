@@ -2,6 +2,16 @@ import monsterAssets from './monster-assets.json' with { type: 'json' }
 
 export type Point = { x: number; z: number }
 export type Obstacle = Readonly<Point & { radius: number; monsterId?: string }>
+type HostileType = 'neutral' | 'aggressive'
+type HostilityRules = Readonly<{
+  detectionRadius: number
+  leashRadius: number
+  updateInterval: number
+  chaseTimeout: number
+  blockTimeout: number
+  returnPace: 'walk' | 'run'
+}>
+export type Hostility = Readonly<{ type: 'passive' }> | (HostilityRules & Readonly<{ type: HostileType }>)
 type DecisionTiming = Readonly<{ waitMin: number; waitMax: number; decisionInterval: number }>
 type WanderBehavior = DecisionTiming & Readonly<{ type: 'wander'; radius: number; blocked: 'retry' | 'resample' }>
 type PatrolBehavior = DecisionTiming & Readonly<{ type: 'patrol'; blocked: 'retry' | 'skip' }>
@@ -40,6 +50,7 @@ type MonsterDefinition = Readonly<{
   model: keyof typeof monsterAssets.models
   animations: Readonly<Partial<Record<'idle' | 'walk' | 'run' | 'attack' | 'death', string>>>
   behaviors: Readonly<{ wander?: WanderBehavior; patrol?: PatrolBehavior }>
+  hostility: Readonly<Partial<Record<HostileType, HostilityRules>>>
 }> & CombatProfile
 
 export type MiningRules = Readonly<{
@@ -67,7 +78,7 @@ export type MapEntity = Readonly<Point & {
 
 export type MiningTarget = MapEntity & { definition: MiningDefinition }
 export type TrainingTarget = MapEntity & { definition: TrainingDefinition }
-export type MonsterTarget = MapEntity & { definition: MonsterDefinition; behavior: MonsterBehavior }
+export type MonsterTarget = MapEntity & { definition: MonsterDefinition; behavior: MonsterBehavior; hostility: Hostility }
 export type CombatTarget = TrainingTarget | MonsterTarget
 export type TrainingContent = Readonly<{ player: CombatProfile; target: TrainingTarget }>
 
@@ -177,6 +188,28 @@ function parseBehaviors(value: unknown, field: string): MonsterDefinition['behav
   return behaviors
 }
 
+function parseHostility(value: unknown, field: string, clips: MonsterDefinition['animations']): MonsterDefinition['hostility'] {
+  if (value === undefined) return {}
+  const profiles: Partial<Record<HostileType, HostilityRules>> = {}
+  for (const [type, settings] of Object.entries(record(value, field))) {
+    const path = `${field}.${type}`
+    if (type !== 'neutral' && type !== 'aggressive') invalid(path)
+    const data = record(settings, path)
+    const detectionRadius = positive(data.detectionRadius, `${path}.detectionRadius`)
+    const leashRadius = positive(data.leashRadius, `${path}.leashRadius`)
+    const updateInterval = positive(data.updateInterval, `${path}.updateInterval`)
+    const chaseTimeout = positive(data.chaseTimeout, `${path}.chaseTimeout`)
+    const blockTimeout = positive(data.blockTimeout, `${path}.blockTimeout`)
+    const returnPace = data.returnPace
+    if (detectionRadius > leashRadius) invalid(`${path}.leashRadius`)
+    if (chaseTimeout < updateInterval) invalid(`${path}.chaseTimeout`)
+    if (returnPace !== 'walk' && returnPace !== 'run') invalid(`${path}.returnPace`)
+    if (!clips[returnPace]) invalid(`${path}.returnPace sem animação`)
+    profiles[type] = { detectionRadius, leashRadius, updateInterval, chaseTimeout, blockTimeout, returnPace }
+  }
+  return profiles
+}
+
 function parseDefinition(value: unknown, field: string): EntityDefinition | FighterDefinition {
   const entry = record(value, field)
   const key = id(entry.id, `${field}.id`)
@@ -208,7 +241,7 @@ function parseDefinition(value: unknown, field: string): EntityDefinition | Figh
     return {
       ...profile, kind: 'monster', model: entry.model as keyof typeof monsterAssets.models,
       scale: positive(entry.scale, `${field}.scale`), speed: positive(entry.speed, `${field}.speed`),
-      animations: clips, behaviors,
+      animations: clips, behaviors, hostility: parseHostility(entry.hostility, `${field}.hostility`, clips),
     }
   }
 
@@ -276,6 +309,16 @@ export function loadMap(source: unknown, catalog: unknown): MapContent {
     return invalid(`${field}.behavior`)
   }
 
+  function resolveHostility(entry: Record<string, unknown>, definition: MonsterDefinition, radius: number, field: string): Hostility {
+    const type = entry.hostility === undefined ? 'passive' : entry.hostility
+    if (type === 'passive') return { type }
+    if (type !== 'neutral' && type !== 'aggressive') invalid(`${field}.hostility`)
+    const profile = definition.hostility[type]
+    if (!profile) invalid(`${field}.hostility`)
+    position(entry, field, radius)
+    return { ...profile, type }
+  }
+
   const spawn = position(record(map.spawn, 'mapa.spawn'), 'mapa.spawn')
   const targetId = id(map.miningTargetId, 'mapa.miningTargetId')
   const training = map.training === undefined ? undefined : record(map.training, 'mapa.training')
@@ -303,7 +346,7 @@ export function loadMap(source: unknown, catalog: unknown): MapContent {
     const point = position(entry, field)
     const radius = finite(definition.radius * scale, `${field}.raio escalado`)
     const placement = { id: key, ...point, yaw, scale }
-    if (definition.kind !== 'monster' && (entry.behavior !== undefined || entry.patrolPoints !== undefined)) invalid(`${field}.behavior`)
+    if (definition.kind !== 'monster' && (entry.behavior !== undefined || entry.patrolPoints !== undefined || entry.hostility !== undefined)) invalid(`${field}.behavior`)
     let roof: number | undefined
     if (entry.roof !== undefined) {
       roof = finite(entry.roof, `${field}.roof`)
@@ -321,7 +364,11 @@ export function loadMap(source: unknown, catalog: unknown): MapContent {
       trainingTarget = { ...placement, definition }
       entities.set(key, trainingTarget)
     } else if (definition.kind === 'monster') {
-      const monster = { ...placement, definition, behavior: resolveBehavior(entry, definition, radius, field) }
+      const monster = {
+        ...placement, definition,
+        behavior: resolveBehavior(entry, definition, radius, field),
+        hostility: resolveHostility(entry, definition, radius, field),
+      }
       monsters.push(monster)
       entities.set(key, monster)
     } else {

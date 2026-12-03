@@ -1,9 +1,16 @@
-import type { MapContent, MonsterBehavior, Obstacle, Point } from '../content/schema.ts'
-import type { MonsterMotion } from './monster-motion.ts'
+import type { Hostility, MapContent, MonsterBehavior, Obstacle, Point } from '../content/schema.ts'
+import { hasClearSight, type MonsterMotion } from './monster-motion.ts'
 
-export type BehaviorState = 'idle' | 'waiting' | 'wandering' | 'patrolling' | 'defeated'
+export type BehaviorState = 'idle' | 'waiting' | 'wandering' | 'patrolling' | 'chasing' | 'in-range' | 'returning' | 'defeated'
+export type PursuitTarget = Readonly<{ id: string; position: Readonly<Point>; radius: number }>
 
 type Bounds = Pick<MapContent, 'halfWidth' | 'halfLength'>
+type Pursuit = Readonly<{ hostility: Hostility; attackRange: number }>
+type Hostile = Exclude<Hostility, { type: 'passive' }>
+
+function distance(a: Readonly<Point>, b: Readonly<Point>): number {
+  return Math.hypot(a.x - b.x, a.z - b.z)
+}
 
 export class MonsterBrain {
   private state: BehaviorState = 'idle'
@@ -15,12 +22,18 @@ export class MonsterBrain {
   private readonly behavior: MonsterBehavior
   private readonly bounds: Bounds
   private readonly random: () => number
+  private readonly pursuit?: Pursuit
+  private targetId?: string
+  private decision = 0
+  private chaseTime = 0
+  private blockedTime?: number
 
-  constructor(motion: MonsterMotion, behavior: MonsterBehavior, bounds: Bounds, random = Math.random) {
+  constructor(motion: MonsterMotion, behavior: MonsterBehavior, bounds: Bounds, random = Math.random, pursuit?: Pursuit) {
     this.motion = motion
     this.behavior = behavior
     this.bounds = bounds
     this.random = random
+    this.pursuit = pursuit
     this.wait()
   }
 
@@ -31,6 +44,8 @@ export class MonsterBrain {
     if (this.state === 'defeated' || this.manual === manual) return
     this.manual = manual
     this.motion.stop()
+    this.targetId = undefined
+    this.decision = 0
     this.retryPoint = undefined
     this.state = 'idle'
     if (!manual) this.wait()
@@ -39,16 +54,26 @@ export class MonsterBrain {
   defeat(): void {
     this.motion.stop()
     this.state = 'defeated'
+    this.targetId = undefined
     this.remaining = 0
     this.retryPoint = undefined
   }
 
-  update(obstacles: readonly Obstacle[], dt: number): void {
+  receiveHit(source: PursuitTarget, damage: number): void {
+    const rules = this.pursuit?.hostility
+    if (damage <= 0 || rules?.type !== 'neutral' || !this.canAcquire()) return
+    if (this.insideLeash(source, rules)) this.engage(source)
+  }
+
+  update(obstacles: readonly Obstacle[], dt: number, candidates: readonly PursuitTarget[] = [], sightSolids: readonly Obstacle[] = []): void {
     if (this.state === 'defeated' || dt <= 0) return
     if (this.manual) {
       this.motion.update(obstacles, dt)
       return
     }
+    const pursuit = this.pursuit
+    if (pursuit && pursuit.hostility.type !== 'passive'
+      && this.updatePursuit(pursuit.hostility, pursuit.attackRange, obstacles, dt, candidates, sightSolids)) return
     const behavior = this.behavior
     if (behavior.type === 'static') return
     if (this.state === 'waiting') {
@@ -71,6 +96,96 @@ export class MonsterBrain {
       this.pointIndex = (this.pointIndex + 1) % behavior.points.length
     }
     this.wait()
+  }
+
+  private canAcquire(): boolean {
+    return !this.manual && !this.targetId && this.state !== 'returning' && this.state !== 'defeated'
+  }
+
+  private insideLeash(target: PursuitTarget, rules: Hostile): boolean {
+    const spawn = this.motion.spawn
+    return distance(spawn, target.position) <= rules.leashRadius
+      && distance(spawn, this.motion.position) <= rules.leashRadius
+  }
+
+  private engage(target: PursuitTarget): void {
+    this.motion.stop()
+    this.targetId = target.id
+    this.state = 'chasing'
+    this.chaseTime = 0
+    this.blockedTime = undefined
+    this.decision = 0
+  }
+
+  private updatePursuit(rules: Hostile, range: number, obstacles: readonly Obstacle[], dt: number, candidates: readonly PursuitTarget[], solids: readonly Obstacle[]): boolean {
+    this.decision -= dt
+    if (this.state === 'returning') {
+      if (!this.motion.destination && this.decision <= 0) {
+        this.decision = rules.updateInterval
+        this.motion.moveTo(this.motion.spawn, rules.returnPace, this.bounds)
+      }
+      const result = this.motion.update(obstacles, dt)
+      if (result) this.decision = rules.updateInterval
+      if (result === 'arrived') {
+        this.retryPoint = undefined
+        this.state = 'idle'
+        this.wait()
+      }
+      return true
+    }
+
+    if (this.canAcquire() && rules.type === 'aggressive' && this.decision <= 0) {
+      this.decision = rules.updateInterval
+      let nearest: PursuitTarget | undefined
+      let radius = rules.detectionRadius
+      for (const target of candidates) {
+        const separation = distance(this.motion.position, target.position)
+        if (separation <= radius && this.insideLeash(target, rules) && hasClearSight(this.motion.position, target.position, solids)) {
+          nearest = target
+          radius = separation
+        }
+      }
+      if (nearest) this.engage(nearest)
+    }
+    if (!this.targetId) return false
+
+    const target = candidates.find(({ id }) => id === this.targetId)
+    this.chaseTime += dt
+    if (this.blockedTime !== undefined) this.blockedTime += dt
+    if (!target || !this.insideLeash(target, rules) || this.chaseTime >= rules.chaseTimeout
+      || (this.blockedTime ?? 0) >= rules.blockTimeout) {
+      this.motion.stop()
+      this.targetId = undefined
+      this.state = 'returning'
+      this.decision = 0
+      return true
+    }
+
+    const position = this.motion.position
+    const separation = distance(position, target.position)
+    if (separation <= range) {
+      if (this.state === 'chasing') this.decision = rules.updateInterval
+      this.state = 'in-range'
+      this.motion.stop()
+      this.motion.turnToward(target.position, dt)
+      this.blockedTime = undefined
+      return true
+    }
+    if (this.decision <= 0) {
+      this.state = 'chasing'
+      this.decision = rules.updateInterval
+      const stoppingDistance = Math.max(position.radius + target.radius + 0.01, range - 0.15)
+      const advance = Math.max(0, 1 - stoppingDistance / separation)
+      const destination = {
+        x: position.x + (target.position.x - position.x) * advance,
+        z: position.z + (target.position.z - position.z) * advance,
+      }
+      if (!this.motion.moveTo(destination, 'run', this.bounds)) this.motion.moveTo(destination, 'walk', this.bounds)
+    }
+    const result = this.motion.update(obstacles, dt)
+    if (result) this.blockedTime ??= 0
+    else if (this.motion.motion !== 'idle') this.blockedTime = undefined
+    return true
   }
 
   private wait(): void {

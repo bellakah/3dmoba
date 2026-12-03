@@ -1,4 +1,4 @@
-# Monstros — Etapas 04.1 a 04.3
+# Monstros — Etapas 04.1 a 04.4
 
 Três **Espectros da Trilha** ocupam a trilha a leste da praça da Vila da Aurora. Cada um pode ser selecionado pelo modelo ou pelo marcador. O HUD mostra nome, nível e vida. Aproxime Kael usando os controles existentes e ataque manualmente. A criatura derrotada permanece no mapa com zero de vida até recarregar a sessão. O boneco de treino continua disponível e pode ser reiniciado.
 
@@ -10,7 +10,7 @@ Três **Espectros da Trilha** ocupam a trilha a leste da praça da Vila da Auror
 
 A apresentação reutiliza o patrulheiro CC0 com coloração esverdeada. É um visual humanoide provisório. Os modelos de orc e elfo da biblioteca local têm restrições de redistribuição como assets e ficaram de fora do cliente. Os clipes de repouso, caminhada e corrida respondem ao estado real da instância. Em produção, os comportamentos dependem da configuração de cada instância.
 
-A velocidade já é usada na locomoção. Ataque, alcance e intervalo ficam disponíveis nos dados para etapas futuras. A Etapa 04.1 usa a vida e a defesa no combate recebido. Agressividade, perseguição, ataque próprio, apresentação definitiva da morte, respawn, XP e loot seguem a divisão do [roadmap](../ROADMAP.md). O [editor](EDITOR_ROADMAP.md) usará o mesmo contrato.
+A velocidade já é usada na locomoção. Ataque e intervalo ficam disponíveis nos dados para etapas futuras. A Etapa 04.1 usa a vida e a defesa no combate recebido. Ataque próprio, apresentação definitiva da morte, respawn, XP e loot seguem a divisão do [roadmap](../ROADMAP.md). O [editor](EDITOR_ROADMAP.md) usará o mesmo contrato.
 
 ## Movimentação de desenvolvimento
 
@@ -33,3 +33,21 @@ Em `npm run dev`, entre na vila e abra **Depuração de monstros**. Escolha a in
 O tempo de espera é o maior valor entre o intervalo entre decisões e o tempo sorteado entre as esperas mínima e máxima. O loop usa o tempo da simulação e pausa com a aba oculta. O resolvedor existente retorna o resultado de chegada ou bloqueio. A movimentação livre pode sortear outro ponto ou repetir o destino. A patrulha pode saltar um ponto bloqueado ou tentar o mesmo ponto depois da espera. Os trajetos são segmentos retos. Um bloqueio persistente pode manter a criatura parada até uma decisão encontrar um segmento livre.
 
 Na trilha, `trail-wraith-west` é estático, `trail-wraith-center` anda num raio de 2,2 unidades e `trail-wraith-east` percorre quatro pontos de `src/content/aurora.json`. No painel de desenvolvimento, ordens manuais suspendem a IA da instância escolhida. **Retomar IA** devolve o controle à rotina, a partir da posição deixada pela depuração.
+
+## Agressividade e retorno
+
+A mesma máquina de `src/game/monster-behavior.ts` acrescenta `chasing`, `in-range` e `returning`. Um perfil passivo mantém sua rotina. O neutro adquire o autor de um golpe efetivo dentro do limite de perseguição. O agressivo escolhe o candidato visível mais próximo dentro do raio no plano X/Z. O contrato recebe uma lista de candidatos válidos com ID, posição e raio. Hoje a lista pode conter apenas Kael.
+
+Durante a perseguição, `MonsterMotion` usa corrida quando disponível e caminhada como alternativa. O destino é atualizado em intervalos, com distância de parada que preserva a separação física. A criatura gira quando dentro do alcance, para e volta a perseguir se o alvo se afasta. O alcance vem dos atributos de combate. A atualização de destino preserva a animação em curso.
+
+A criatura desiste quando perde o alvo, quando ele ou ela sai do limite centrado no spawn, quando expira a perseguição, incluindo o tempo parado em alcance, ou quando persiste um bloqueio. O alvo é descartado e o monstro retorna no passo configurado. As tentativas são espaçadas. Ao chegar, a rotina anterior retoma a partir do ponto de rota que estava pendente. A vida é preservada durante o retorno. Um impacto fatal encerra todas as ações no mesmo quadro.
+
+A visão reutiliza interseções de segmentos com círculos sólidos estáticos do mapa, como casas, árvores e pedras. Ela é verificada na aquisição agressiva e usa o plano X/Z. Durante a perseguição, os colisores impedem a travessia de obstáculos, inclusive outros monstros e Kael. O caminho de volta é um segmento reto, de modo que um obstáculo persistente pode manter o retorno em espera.
+
+| Espectro | Rotina | Agressividade |
+| --- | --- | --- |
+| Oeste | Estático | Passivo |
+| Centro | Movimentação livre | Neutro |
+| Leste | Patrulha | Agressivo. Detecção em 4,5 unidades |
+
+Ambos os perfis reativos usam limite de 7 unidades a partir do spawn, atualização a cada 0,2 s, até 9 s de perseguição e tolerância de 1,4 s após bloqueio. O retorno é a pé. Kael começa fora da detecção.
