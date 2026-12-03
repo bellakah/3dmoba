@@ -1,8 +1,12 @@
 # Estado do desenvolvimento
 
-## Etapa 04.4 — Aguardando aprovação
+## Etapa 04.5 — Aguardando aprovação
 
-Os três perfis de agressividade funcionam junto à locomoção anterior. Os testes em `tests/monster-pursuit.test.ts` cobrem detecção, reação ao dano real, perseguição, alcance, bloqueio, desistência, retorno, derrota e compatibilidade. Ataques dos monstros pertencem à Etapa 04.5 e dependem de autorização.
+Os espectros reativos podem acertar Kael por 4 de dano. O ataque manual continua causando 12 de dano ao espectro. A derrota de Kael bloqueia movimento e ataque e libera o reinício da sessão. `tests/monster-attacks.test.ts` cobre impactos, tempos, linha de visão, retorno, derrota e compatibilidade. A Etapa 04.6 depende de autorização.
+
+## Etapa 04.4 — Concluída
+
+Os três perfis de agressividade funcionam junto à locomoção anterior. Os testes em `tests/monster-pursuit.test.ts` cobrem detecção, reação ao dano real, perseguição, alcance, bloqueio, desistência, retorno, derrota e compatibilidade.5 e dependem de autorização.
 
 ## Etapa 04.3 — Concluída
 

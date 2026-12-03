@@ -72,7 +72,10 @@ h1 em { color: var(--gold); font-weight: 400; }
 #combat-status { min-height: 1.2em; margin: 6px 0 0; color: #f5d2a8; font-size: 0.77rem; }
 .secondary-action { display: block; width: 100%; min-height: 42px; margin-top: 5px; padding: 3px 8px; border: 1px solid #ead8ac53; border-radius: 5px; background: transparent; color: inherit; font-size: 0.76rem; }
 .secondary-action:hover { background: #ead8ac22; }
-#damage-anchor { position: absolute; pointer-events: none; z-index: 2; }
+#damage-anchor, #player-damage-anchor { position: absolute; pointer-events: none; z-index: 2; }
+#player-damage-anchor .damage-number { color: #ffa8a2; text-shadow: 0 2px 2px #2d1815, 0 0 5px #631c1d; }
+#app:has(#player-damage-anchor .damage-number) .profile { box-shadow: inset 0 0 13px #b9433970; }
+.player-defeated .joystick, .player-defeated .keyboard { display: none; }
 .damage-number { position: absolute; left: 20px; bottom: -15px; color: #ffe1a8; font: 700 1.28rem Georgia, serif; text-shadow: 0 2px 2px #2d1815, 0 0 5px #5b2c1e; animation: damage-rise 720ms ease-out both; }
 @keyframes damage-rise {
   0% { opacity: 1; transform: translateY(0); }

@@ -1,7 +1,7 @@
 import { AnimationMixer, DoubleSide, SkinnedMesh, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, Vector3, type AnimationAction } from 'three'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import registry from '../content/monster-assets.json' with { type: 'json' }
-import { rotationClip } from './animation.ts'
+import { mountSword, rotationClip } from './animation.ts'
 import type { CombatTarget } from '../content/schema.ts'
 import type { TargetState, CombatImpact } from '../game/combat.ts'
 import type { Motion } from '../game/movement.ts'
@@ -16,7 +16,8 @@ export class TargetView {
   private readonly materials = new Set<MeshStandardMaterial>()
   private flash = 0
   private readonly mixer?: AnimationMixer
-  private readonly actions: Partial<Record<Motion, AnimationAction>> = {}
+  private readonly actions: Partial<Record<Motion | 'attack', AnimationAction>> = {}
+  private readonly sword?: Group
   private activeAction?: AnimationAction
   private readonly isTraining: boolean
 
@@ -42,6 +43,10 @@ export class TargetView {
         }
         this.actions[motion] = action
       }
+      if (definition.animations.attack) {
+        const clip = rotationClip(model, assets.get(spec.attackLibrary), definition.animations.attack)
+        this.actions.attack = this.mixer.clipAction(clip)
+      }
       this.activeAction = this.actions.idle?.play()
     }
     this.model = normalizeModel(model, spec ? 2.15 : 1.92, 'y')
@@ -66,6 +71,11 @@ export class TargetView {
         if (material instanceof MeshStandardMaterial) this.materials.add(material)
       }
     })
+    if (spec && this.actions.attack) {
+      // The source sword may already be attached to Kael. Each instance owns a separate scene transform.
+      this.sword = assets.get(spec.attackWeapon).scene.clone()
+      mountSword(model, this.sword)
+    }
     const radius = target.definition.radius
     this.selection = new Mesh(
       new RingGeometry(radius + 0.07, radius + 0.16, 40),
@@ -77,17 +87,22 @@ export class TargetView {
     this.root.add(this.model, this.selection)
   }
 
-  update(target: TargetState, selected: boolean, impact: CombatImpact | undefined, dt: number): void {
+  update(target: TargetState, selected: boolean, impact: CombatImpact | undefined, dt: number, attackPhase?: number): void {
     this.selection.visible = selected
     this.root.position.x = this.marker.x = target.position.x
     this.root.position.z = this.marker.z = target.position.z
     if (target.movement) this.root.rotation.y = target.movement.facing
+    if (this.sword) this.sword.visible = target.health > 0 && attackPhase !== undefined
     if (target.health) {
-      const action = this.actions[target.movement?.motion ?? 'idle']
+      const action = attackPhase === undefined ? this.actions[target.movement?.motion ?? 'idle'] : this.actions.attack
       if (action !== this.activeAction) {
         this.activeAction?.fadeOut(0.16)
         action?.reset().fadeIn(0.16).play()
         this.activeAction = action
+      }
+      if (action && attackPhase !== undefined) {
+        action.paused = true
+        action.time = attackPhase * action.getClip().duration
       }
       this.mixer?.update(dt)
     }

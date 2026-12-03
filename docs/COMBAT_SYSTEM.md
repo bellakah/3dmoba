@@ -1,4 +1,4 @@
-# Combate manual · Etapa 03.1
+# Combate físico — Etapa 04.5
 
 Clique ou toque no boneco, no espectro ou em seu marcador para selecionar. Caminhe até o alcance e pressione **Espaço** ou toque em **Atacar**. Cada comando inicia um golpe. O teclado ignora eventos repetidos e o intervalo bloqueia novos golpes durante a recuperação. **Esc** ou **Cancelar seleção** descarta o impacto pendente e mantém o tempo de recuperação. **Reiniciar boneco** devolve a vida máxima após a derrota.
 
@@ -8,4 +8,10 @@ Os perfis em `src/content/entities.json` guardam os atributos base. Os atributos
 
 `src/game/game.ts` entrega a fase do golpe e o evento de impacto à apresentação. `src/main.ts` atualiza vida, seleção e texto de ataque. `src/input/bindings.ts` centraliza as teclas provisórias. O [mapa e o catálogo](DATA_SCHEMAS.md) mantêm o boneco e sua colisão no formato existente.
 
-Na Etapa 04.4, `src/game/game.ts` encaminha o impacto de `Combat` ao comportamento da instância atingida. Dano efetivo em um monstro neutro pode iniciar perseguição. O impacto fatal aciona `defeat()` antes de qualquer reação. `in-range` gira o monstro na direção do alvo e aguarda. Kael só é fonte de impactos nesta etapa.
+Na Etapa 04.4, `src/game/game.ts` encaminha o impacto de `Combat` ao comportamento da instância atingida. Dano efetivo em um monstro neutro pode iniciar perseguição. O impacto fatal aciona `defeat()` antes de qualquer reação.
+
+## Impactos contra Kael
+
+`src/game/combat.ts` usa a mesma aplicação de dano nos dois sentidos. `CombatImpact` preserva `targetId`, `damage` e `defeated` e acrescenta `attackerId`, `damageType: physical` e `result: hit | miss`. Um golpe hostil que perde alcance ou visão no contato reporta `miss` com dano zero. No combate manual, o contrato anterior de nenhum evento quando o golpe erra permanece.
+
+`src/game/encounter.ts` resolve primeiro o impacto de Kael e depois os impactos hostis na ordem das instâncias no mapa. Se Kael derrotar um atacante naquele quadro, o impacto hostil é descartado. Um impacto fatal limita o dano à vida restante e cancela os contatos seguintes, o ataque pendente e o movimento de Kael. As criaturas que o tinham como alvo retornam ao spawn. A HUD exibe números recebidos e um aviso de derrota com **Reiniciar sessão**, que recarrega o protótipo.

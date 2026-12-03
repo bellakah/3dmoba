@@ -1,11 +1,13 @@
 import type { Hostility, MapContent, MonsterBehavior, Obstacle, Point } from '../content/schema.ts'
 import { hasClearSight, type MonsterMotion } from './monster-motion.ts'
+import { crossesContact } from './combat.ts'
 
-export type BehaviorState = 'idle' | 'waiting' | 'wandering' | 'patrolling' | 'chasing' | 'in-range' | 'returning' | 'defeated'
+export type BehaviorState = 'idle' | 'waiting' | 'wandering' | 'patrolling' | 'chasing' | 'in-range' | 'windup' | 'recovery' | 'returning' | 'defeated'
 export type PursuitTarget = Readonly<{ id: string; position: Readonly<Point>; radius: number }>
+export type MonsterContact = Readonly<{ targetId: string; hit: boolean }>
 
 type Bounds = Pick<MapContent, 'halfWidth' | 'halfLength'>
-type Pursuit = Readonly<{ hostility: Hostility; attackRange: number }>
+type Pursuit = Readonly<{ hostility: Hostility; attackRange: number; melee?: Readonly<{ interval: number; contact: number }> }>
 type Hostile = Exclude<Hostility, { type: 'passive' }>
 
 function distance(a: Readonly<Point>, b: Readonly<Point>): number {
@@ -27,6 +29,7 @@ export class MonsterBrain {
   private decision = 0
   private chaseTime = 0
   private blockedTime?: number
+  private swing?: { elapsed: number; interval: number; contact: number }
 
   constructor(motion: MonsterMotion, behavior: MonsterBehavior, bounds: Bounds, random = Math.random, pursuit?: Pursuit) {
     this.motion = motion
@@ -39,12 +42,16 @@ export class MonsterBrain {
 
   get status(): BehaviorState { return this.state }
   get isManual(): boolean { return this.manual }
+  get attackPhase(): number | undefined {
+    if (this.swing) return this.swing.elapsed / this.swing.interval
+  }
 
   setManual(manual: boolean): void {
     if (this.state === 'defeated' || this.manual === manual) return
     this.manual = manual
     this.motion.stop()
     this.targetId = undefined
+    this.swing = undefined
     this.decision = 0
     this.retryPoint = undefined
     this.state = 'idle'
@@ -55,6 +62,7 @@ export class MonsterBrain {
     this.motion.stop()
     this.state = 'defeated'
     this.targetId = undefined
+    this.swing = undefined
     this.remaining = 0
     this.retryPoint = undefined
   }
@@ -65,15 +73,26 @@ export class MonsterBrain {
     if (this.insideLeash(source, rules)) this.engage(source)
   }
 
-  update(obstacles: readonly Obstacle[], dt: number, candidates: readonly PursuitTarget[] = [], sightSolids: readonly Obstacle[] = []): void {
+  loseTarget(id: string): void {
+    if (this.targetId !== id) return
+    this.motion.stop()
+    this.targetId = undefined
+    this.swing = undefined
+    this.state = 'returning'
+    this.decision = 0
+  }
+
+  update(obstacles: readonly Obstacle[], dt: number, candidates: readonly PursuitTarget[] = [], sightSolids: readonly Obstacle[] = []): MonsterContact | undefined {
     if (this.state === 'defeated' || dt <= 0) return
     if (this.manual) {
       this.motion.update(obstacles, dt)
       return
     }
     const pursuit = this.pursuit
-    if (pursuit && pursuit.hostility.type !== 'passive'
-      && this.updatePursuit(pursuit.hostility, pursuit.attackRange, obstacles, dt, candidates, sightSolids)) return
+    if (pursuit && pursuit.hostility.type !== 'passive') {
+      const result = this.updatePursuit(pursuit.hostility, pursuit.attackRange, pursuit.melee, obstacles, dt, candidates, sightSolids)
+      if (result) return result === true ? undefined : result
+    }
     const behavior = this.behavior
     if (behavior.type === 'static') return
     if (this.state === 'waiting') {
@@ -117,7 +136,8 @@ export class MonsterBrain {
     this.decision = 0
   }
 
-  private updatePursuit(rules: Hostile, range: number, obstacles: readonly Obstacle[], dt: number, candidates: readonly PursuitTarget[], solids: readonly Obstacle[]): boolean {
+  private updatePursuit(rules: Hostile, range: number, melee: Pursuit['melee'], obstacles: readonly Obstacle[], dt: number,
+    candidates: readonly PursuitTarget[], solids: readonly Obstacle[]): boolean | MonsterContact {
     this.decision -= dt
     if (this.state === 'returning') {
       if (!this.motion.destination && this.decision <= 0) {
@@ -150,25 +170,40 @@ export class MonsterBrain {
     if (!this.targetId) return false
 
     const target = candidates.find(({ id }) => id === this.targetId)
-    this.chaseTime += dt
+    const position = this.motion.position
+    const separation = target ? distance(position, target.position) : Infinity
+    const canHit = !!(target && melee && separation <= range && hasClearSight(position, target.position, solids))
+    this.chaseTime = canHit ? 0 : this.chaseTime + dt
     if (this.blockedTime !== undefined) this.blockedTime += dt
     if (!target || !this.insideLeash(target, rules) || this.chaseTime >= rules.chaseTimeout
       || (this.blockedTime ?? 0) >= rules.blockTimeout) {
-      this.motion.stop()
-      this.targetId = undefined
-      this.state = 'returning'
-      this.decision = 0
+      this.loseTarget(this.targetId)
       return true
     }
 
-    const position = this.motion.position
-    const separation = distance(position, target.position)
+    const swing = this.swing
+    if (swing) {
+      const previous = swing.elapsed
+      swing.elapsed += dt
+      const contact = crossesContact(previous, swing.elapsed, swing.interval, swing.contact)
+      if (swing.elapsed >= swing.interval) {
+        this.swing = undefined
+        this.state = 'in-range'
+      } else if (contact) {
+        this.state = 'recovery'
+      }
+      return contact ? { targetId: target.id, hit: canHit } : true
+    }
     if (separation <= range) {
       if (this.state === 'chasing') this.decision = rules.updateInterval
       this.state = 'in-range'
       this.motion.stop()
       this.motion.turnToward(target.position, dt)
       this.blockedTime = undefined
+      if (melee && canHit) {
+        this.swing = { elapsed: 0, ...melee }
+        this.state = 'windup'
+      }
       return true
     }
     if (this.decision <= 0) {

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import map from '../src/content/aurora.json' with { type: 'json' }
 import catalog from '../src/content/entities.json' with { type: 'json' }
 import { loadMap } from '../src/content/schema.ts'
-import { Combat, createCombatant, physicalDamage } from '../src/game/combat.ts'
+import { Combat, createCombatant, physicalDamage, playerCombatId } from '../src/game/combat.ts'
 import { PlayerMotion } from '../src/game/movement.ts'
 
 const world = loadMap(map, catalog)
@@ -54,7 +54,9 @@ test('applies exactly one timed impact per press and respects the interval', () 
   assert.equal(fight.attack(near), true)
   assert.equal(fight.update(near, 0.6), undefined)
   assert.equal(fight.attack(near), false)
-  assert.deepEqual(fight.update(near, 0.06), { targetId: training.target.id, damage: 12, defeated: false })
+  assert.deepEqual(fight.update(near, 0.06), {
+    attackerId: playerCombatId, targetId: training.target.id, damage: 12, damageType: 'physical', result: 'hit', defeated: false,
+  })
   assert.ok(fight.attackPose!.phase > 0.42)
   assert.equal(fight.update(near, 0.88), undefined)
   assert.equal(fight.attack(near), false)
@@ -84,7 +86,9 @@ test('limits finishing damage, blocks defeated targets and allows reset', () => 
   fight.select(training.target.id)
   assert.equal(fight.target!.health, 7)
   assert.equal(fight.attack(near), true)
-  assert.deepEqual(fight.update(near, 2), { targetId: training.target.id, damage: 7, defeated: true })
+  assert.deepEqual(fight.update(near, 2), {
+    attackerId: playerCombatId, targetId: training.target.id, damage: 7, damageType: 'physical', result: 'hit', defeated: true,
+  })
   assert.equal(fight.target!.health, 0)
   assert.equal(fight.attack(near), false)
   fight.resetTarget()

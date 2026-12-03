@@ -33,3 +33,7 @@ As texturas de cor foram redimensionadas para até 512 px. Normal, rugosidade e 
 | `Universal Animation Library[Standard].zip` | GLBs e FBXs com e sem root motion | CC0 1.0 | Três clipes selecionados da versão sem root motion |
 | `Universal Animation Library 2[Standard].zip` | GLB/FBX e fonte Blender | CC0 1.0 | Rotações de `TreeChopping_Loop` selecionadas para mineração |
 | `Universal Base Characters[Standard].zip` | Corpos e cabelos, glTF/FBX | CC0 1.0 | Corpos rigados e peças modulares. Sem uso nesta versão |
+
+### Ataque dos espectros
+
+Os espectros reutilizam `Sword_Attack` de `public/assets/combat.glb` e a espada de bronze CC0 de `public/assets/sword.glb`, ambos já distribuídos para Kael. O mesmo rig aceita os canais de rotação. Cada espectro usa sua própria cópia da espada no osso `hand_r` e seu próprio mixer. A pose segue o tempo da simulação e o contato ocorre a 42% do clipe. O clipe tem somente rotações, sem deslocamento de raiz.

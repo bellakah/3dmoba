@@ -17,3 +17,5 @@ O editor de monstros terá campos para velocidade, raio de colisão, modelo e an
 Cada editor de conteúdo tem autorização e teste próprios. O critério comum é carregar, editar, salvar, reabrir e executar conteúdo válido no jogo sem converter para um formato paralelo.
 
 O editor de monstros poderá configurar perfis de agressividade, raios, intervalo, duração e recuperação de bloqueios com a validação compartilhada. O editor de mapas poderá visualizar a área de detecção em torno da posição do monstro e o limite de perseguição em torno do spawn, junto com as rotas.
+
+O editor de monstros poderá editar ataque e defesa física, alcance, intervalo, clipe de ataque e fase de contato. A prévia do clipe deverá marcar a fase de contato e usar a validação de compatibilidade do catálogo. Agressividade e limites de perseguição continuam nos perfis existentes.

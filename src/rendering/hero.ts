@@ -1,5 +1,5 @@
-import { AnimationMixer, Bone, Group, Mesh, RingGeometry, MeshBasicMaterial, DoubleSide, SkinnedMesh } from 'three'
-import { rotationClip } from './animation.ts'
+import { AnimationMixer, Group, Mesh, RingGeometry, MeshBasicMaterial, DoubleSide, SkinnedMesh } from 'three'
+import { mountSword, rotationClip } from './animation.ts'
 import { hero } from '../config.ts'
 import type { Motion, PlayerMotion } from '../game/movement.ts'
 import { type Assets, normalizeModel } from './assets.ts'
@@ -29,15 +29,8 @@ export class HeroView {
     ring.position.y = 0.055
     this.root.add(ring)
 
-    const hand = model.getObjectByName('hand_r')
-    if (!(hand instanceof Bone)) throw new Error('O modelo do herói precisa do osso hand_r.')
     this.sword = sword.scene
-    this.sword.position.set(-0.04, 0.09, 0.015)
-    this.sword.rotation.set(Math.PI / 2, 0, -0.16)
-    this.sword.scale.setScalar(0.82)
-    this.sword.visible = false
-    this.sword.traverse((object) => { if (object instanceof Mesh) object.castShadow = true })
-    hand.add(this.sword)
+    mountSword(model, this.sword)
 
     this.mixer = new AnimationMixer(model)
     const action = (library: Assets['locomotion'], name: string) => this.mixer.clipAction(rotationClip(model, library, name))

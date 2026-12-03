@@ -9,3 +9,5 @@ A fase atual contempla propriedades estáticas, o veio de cobre preservado como 
 Cada instância de monstro escolhe um perfil de comportamento do catálogo e fornece os pontos da rota no mapa. `src/game/monster-behavior.ts` mantém a espera, a etapa da rota e o estado por instância. A posição em execução continua em `MonsterMotion.position`.
 
 A instância escolhe separadamente o perfil de agressividade do catálogo. Posição, colisores e vida seguem sendo compartilhados com os sistemas existentes. O alvo em perseguição é identificado por ID no comportamento da criatura.
+
+Cada instância tem um ciclo de ataque próprio no `MonsterBrain`. `Combat` mantém a vida de Kael e dos monstros, e `src/game/encounter.ts` ordena impactos usando IDs. `player:kael` identifica o jogador no runtime e fica fora do espaço de IDs das instâncias do mapa.

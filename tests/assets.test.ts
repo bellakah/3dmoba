@@ -49,16 +49,21 @@ test('ranger has a hand socket and compatible mining and combat animation target
 })
 
 test('monster visual references exist and its rotation clips bind to the model rig', () => {
-  for (const { file, animationLibrary, clips } of Object.values(registry.models)) {
+  for (const { file, animationLibrary, clips, attackLibrary, attackClips, attackWeapon } of Object.values(registry.models)) {
     const model = readModel(file).json
-    const library = readModel(animationLibrary).json
     const joints = new Set(model.skins.flatMap((skin: { joints: number[] }) => skin.joints.map((index) => model.nodes[index].name)))
-    for (const name of clips) {
-      const clip = library.animations.find((item: { name: string }) => item.name === name)
-      assert.ok(clip?.channels.length)
-      for (const { target } of clip.channels) {
-        assert.equal(target.path, 'rotation')
-        assert.ok(joints.has(library.nodes[target.node].name))
+    assert.ok(joints.has('hand_r'))
+    assert.equal(readModel(attackWeapon).json.nodes[0].name, 'Sword_Bronze')
+    const libraries = [[animationLibrary, clips], [attackLibrary, attackClips]] as const
+    for (const [asset, names] of libraries) {
+      const library = readModel(asset).json
+      for (const name of names) {
+        const clip = library.animations.find((item: { name: string }) => item.name === name)
+        assert.ok(clip?.channels.length)
+        for (const { target } of clip.channels) {
+          assert.equal(target.path, 'rotation')
+          assert.ok(joints.has(library.nodes[target.node].name))
+        }
       }
     }
   }

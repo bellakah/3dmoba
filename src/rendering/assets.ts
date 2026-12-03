@@ -13,6 +13,10 @@ export async function loadAssets(monsters: readonly MonsterTarget[], onProgress:
     const model = registry.models[definition.model]
     files.add(model.file)
     if (definition.animations.idle || definition.animations.walk || definition.animations.run) files.add(model.animationLibrary)
+    if (definition.animations.attack) {
+      files.add(model.attackLibrary)
+      files.add(model.attackWeapon)
+    }
   }
   const pending = [...files].map(async (name) => {
     try {

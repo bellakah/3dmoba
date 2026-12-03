@@ -4,7 +4,7 @@ import { hero, type Quality } from './config.ts'
 import { loadAurora } from './content/aurora.ts'
 import { Controls } from './input/controls.ts'
 import { startGame } from './game/game.ts'
-import type { Combat, CombatImpact } from './game/combat.ts'
+import { playerCombatId, type Combat, type CombatImpact } from './game/combat.ts'
 import { disposeObjects, loadAssets } from './rendering/assets.ts'
 import './style.css'
 
@@ -34,6 +34,8 @@ const combatStatus = element('combat-status')
 const combatAction = element<HTMLButtonElement>('combat-action')
 const combatCancel = element<HTMLButtonElement>('combat-cancel')
 const damageAnchor = element('damage-anchor')
+const playerDamageAnchor = element('player-damage-anchor')
+const playerDefeat = element('player-defeat')
 const controls = new Controls(element('joystick'), element('thumb'), (command) => {
   if (command === 'attack') game?.attack()
   else game?.deselectTarget()
@@ -56,7 +58,7 @@ function setPlaying(playing: boolean): void {
   app.classList.toggle('playing', playing)
 }
 
-function renderCombat(combat: Combat, markers: ReadonlyMap<string, Vector3>, inRange: boolean, impact?: CombatImpact): void {
+function renderCombat(combat: Combat, markers: ReadonlyMap<string, Vector3>, inRange: boolean, impacts: readonly CombatImpact[]): void {
   const target = combat.target
   const selectedId = target?.placement.id
   const { health: ownHealth, final: { maxHealth: ownMax } } = combat.player
@@ -67,6 +69,8 @@ function renderCombat(combat: Combat, markers: ReadonlyMap<string, Vector3>, inR
     playerHealth.max = ownMax
     playerHealth.value = ownHealth
     playerHealthValue.textContent = `${ownHealth}/${ownMax}`
+    playerDefeat.hidden = ownHealth > 0
+    app.classList.toggle('player-defeated', ownHealth === 0)
     if (target) {
       const { name, level, kind } = target.placement.definition
       const { health, final: { maxHealth } } = target
@@ -85,6 +89,7 @@ function renderCombat(combat: Combat, markers: ReadonlyMap<string, Vector3>, inR
   }
 
   for (const [id, point] of markers) {
+    if (id === playerCombatId) continue
     let button = markerButtons.get(id)
     if (!button) {
       button = document.createElement('button')
@@ -107,15 +112,28 @@ function renderCombat(combat: Combat, markers: ReadonlyMap<string, Vector3>, inR
     if (damageAnchor.childElementCount) damageAnchor.replaceChildren()
     damageAnchor.dataset.target = selectedId ?? ''
   }
-  if (damageAnchor.hidden || !point) return
-  placeMarker(damageAnchor, point)
-  if (impact) {
-    const number = document.createElement('span')
-    number.className = 'damage-number'
-    number.textContent = impact.damage ? `−${impact.damage}` : '0'
-    number.addEventListener('animationend', () => number.remove(), { once: true })
-    damageAnchor.append(number)
+  if (!damageAnchor.hidden && point) placeMarker(damageAnchor, point)
+  const playerPoint = markers.get(playerCombatId)
+  playerDamageAnchor.hidden = !playerPoint || !onScreen(playerPoint)
+  if (!playerDamageAnchor.hidden && playerPoint) placeMarker(playerDamageAnchor, playerPoint)
+  let incomingIndex = 0
+  for (const impact of impacts) {
+    if (impact.result === 'miss') continue
+    if (impact.targetId === playerCombatId && !playerDamageAnchor.hidden && impact.damage > 0) {
+      showDamage(playerDamageAnchor, impact.damage, incomingIndex++ * 25)
+    } else if (impact.targetId === selectedId && !damageAnchor.hidden) {
+      showDamage(damageAnchor, impact.damage)
+    }
   }
+}
+
+function showDamage(anchor: HTMLElement, damage: number, offset = 0): void {
+  const number = document.createElement('span')
+  number.className = 'damage-number'
+  number.textContent = damage ? `-${damage}` : '0'
+  if (offset) number.style.marginLeft = `${offset}px`
+  number.addEventListener('animationend', () => number.remove(), { once: true })
+  anchor.append(number)
 }
 
 function onScreen(point: Vector3): boolean {
@@ -174,6 +192,7 @@ async function initialize(): Promise<void> {
 }
 
 retry.addEventListener('click', () => void initialize())
+element('restart-session').addEventListener('click', () => window.location.reload())
 play.addEventListener('click', () => {
   if (!game) return
   setPlaying(true)

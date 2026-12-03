@@ -7,7 +7,7 @@
 - Revisar os indicadores de seleção.
 - Revisar os nomes flutuantes.
 - Remover os indicadores de interação que restaram da mineração suspensa.
-- Melhorar a interface de combate.
+- Melhorar a interface de combate. Revisar o feedback de golpes simultâneos, a comunicação da preparação do ataque e a apresentação provisória da derrota de Kael.
 
 ## Navegação
 

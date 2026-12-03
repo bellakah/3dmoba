@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import map from '../src/content/aurora.json' with { type: 'json' }
 import catalog from '../src/content/entities.json' with { type: 'json' }
 import { loadMap, type Point } from '../src/content/schema.ts'
-import { Combat } from '../src/game/combat.ts'
+import { Combat, playerCombatId } from '../src/game/combat.ts'
 
 const world = loadMap(map, catalog)
 const [west, center, east] = world.monsters
@@ -25,7 +25,9 @@ test('three placements share a definition and keep independent health', () => {
 
   for (let hit = 0; hit < 3; hit++) {
     assert.ok(combat.attack(near(center)))
-    assert.deepEqual(combat.update(near(center), 2), { targetId: center.id, damage: 12, defeated: hit === 2 })
+    assert.deepEqual(combat.update(near(center), 2), {
+      attackerId: playerCombatId, targetId: center.id, damage: 12, damageType: 'physical', result: 'hit', defeated: hit === 2,
+    })
   }
   assert.equal(combat.attack(near(center)), false)
   combat.resetTarget()

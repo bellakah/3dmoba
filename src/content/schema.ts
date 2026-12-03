@@ -49,6 +49,7 @@ type MonsterDefinition = Readonly<{
   speed: number
   model: keyof typeof monsterAssets.models
   animations: Readonly<Partial<Record<'idle' | 'walk' | 'run' | 'attack' | 'death', string>>>
+  attackContactPhase?: number
   behaviors: Readonly<{ wander?: WanderBehavior; patrol?: PatrolBehavior }>
   hostility: Readonly<Partial<Record<HostileType, HostilityRules>>>
 }> & CombatProfile
@@ -233,15 +234,20 @@ function parseDefinition(value: unknown, field: string): EntityDefinition | Figh
     for (const [role, reference] of Object.entries(animations)) {
       if (role !== 'idle' && role !== 'walk' && role !== 'run' && role !== 'attack' && role !== 'death') invalid(`${field}.animations.${role}`)
       const asset = monsterAssets.models[entry.model as keyof typeof monsterAssets.models]
-      if (typeof reference !== 'string' || !asset.clips.some((clip) => clip === reference)) invalid(`${field}.animations.${role}`)
+      const available = role === 'attack' ? asset.attackClips : asset.clips
+      if (typeof reference !== 'string' || !available.some((clip) => clip === reference)) invalid(`${field}.animations.${role}`)
       clips[role] = reference
     }
     const behaviors = parseBehaviors(entry.behaviors, `${field}.behaviors`)
     if ((behaviors.wander || behaviors.patrol) && !clips.walk) invalid(`${field}.animations.walk`)
+    const attackContactPhase = entry.attackContactPhase === undefined ? undefined
+      : finite(entry.attackContactPhase, `${field}.attackContactPhase`)
+    if (clips.attack ? attackContactPhase === undefined || attackContactPhase <= 0 || attackContactPhase >= 1
+      : attackContactPhase !== undefined) invalid(`${field}.attackContactPhase`)
     return {
       ...profile, kind: 'monster', model: entry.model as keyof typeof monsterAssets.models,
       scale: positive(entry.scale, `${field}.scale`), speed: positive(entry.speed, `${field}.speed`),
-      animations: clips, behaviors, hostility: parseHostility(entry.hostility, `${field}.hostility`, clips),
+      animations: clips, attackContactPhase, behaviors, hostility: parseHostility(entry.hostility, `${field}.hostility`, clips),
     }
   }
 

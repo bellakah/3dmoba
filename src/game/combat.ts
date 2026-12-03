@@ -3,7 +3,20 @@ import { MonsterMotion } from './monster-motion.ts'
 
 // Contact frame of the Sword_Attack clip, expressed as a fraction of its duration.
 export const impactPhase = 0.42
-export type CombatImpact = Readonly<{ targetId: string; damage: number; defeated: boolean }>
+export const playerCombatId = 'player:kael'
+export type CombatImpact = Readonly<{
+  attackerId: string
+  targetId: string
+  damage: number
+  damageType: 'physical'
+  result: 'hit' | 'miss'
+  defeated: boolean
+}>
+
+export function crossesContact(previous: number, elapsed: number, interval: number, phase: number): boolean {
+  const contact = interval * phase
+  return previous < contact && elapsed >= contact
+}
 
 export function createCombatant(base: CombatAttributes, health = base.maxHealth) {
   const final = { ...base }
@@ -12,6 +25,14 @@ export function createCombatant(base: CombatAttributes, health = base.maxHealth)
 
 export function physicalDamage(attack: number, defense: number): number {
   return attack === 0 ? 0 : Math.max(1, attack - defense)
+}
+
+type Combatant = ReturnType<typeof createCombatant>
+
+function physicalImpact(attackerId: string, attacker: Combatant, targetId: string, target: Combatant, hit: boolean): CombatImpact {
+  const damage = hit ? Math.min(target.health, physicalDamage(attacker.final.physicalAttack, target.final.physicalDefense)) : 0
+  target.health -= damage
+  return { attackerId, targetId, damage, damageType: 'physical', result: hit ? 'hit' : 'miss', defeated: target.health === 0 }
 }
 
 export type TargetState = ReturnType<typeof createCombatant> & {
@@ -79,19 +100,25 @@ export class Combat {
     target.health = target.final.maxHealth
   }
 
+  receiveMonsterStrike(attackerId: string, hit: boolean): CombatImpact | undefined {
+    const attacker = this.targets.get(attackerId)
+    if (!attacker?.health || attacker.placement.definition.kind !== 'monster' || !this.player.health) return
+    const impact = physicalImpact(attackerId, attacker, playerCombatId, this.player, hit)
+    if (impact.defeated) this.swing = undefined
+    return impact
+  }
+
   update(position: Point, seconds: number): CombatImpact | undefined {
     const swing = this.swing
     if (!swing) return
-    const contact = swing.interval * impactPhase
-    const crossed = swing.elapsed < contact && swing.elapsed + seconds >= contact
+    const crossed = crossesContact(swing.elapsed, swing.elapsed + seconds, swing.interval, impactPhase)
     swing.elapsed += seconds
     if (swing.elapsed >= swing.interval) this.swing = undefined
     const { target } = swing
     if (!crossed || swing.canceled || !target.health || !this.inRange(position, target)) return
 
-    const damage = Math.min(target.health, physicalDamage(this.player.final.physicalAttack, target.final.physicalDefense))
-    target.health -= damage
-    if (!target.health) target.movement?.stop()
-    return { targetId: target.placement.id, damage, defeated: target.health === 0 }
+    const impact = physicalImpact(playerCombatId, this.player, target.placement.id, target, true)
+    if (impact.defeated) target.movement?.stop()
+    return impact
   }
 }

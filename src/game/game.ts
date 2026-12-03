@@ -8,8 +8,9 @@ import { VillageCamera } from '../rendering/camera.ts'
 import { HeroView } from '../rendering/hero.ts'
 import { TargetView } from '../rendering/target.ts'
 import { PlayerMotion } from './movement.ts'
-import { Combat, type CombatImpact } from './combat.ts'
+import { Combat, playerCombatId, type CombatImpact } from './combat.ts'
 import { MonsterBrain } from './monster-behavior.ts'
+import { stepCombatFrame } from './encounter.ts'
 
 export function startGame(
   surface: HTMLElement,
@@ -17,7 +18,7 @@ export function startGame(
   assets: Assets,
   world: MapContent,
   initialQuality: Quality,
-  renderCombat: (combat: Combat, markers: ReadonlyMap<string, Vector3>, inRange: boolean, impact?: CombatImpact) => void,
+  renderCombat: (combat: Combat, markers: ReadonlyMap<string, Vector3>, inRange: boolean, impacts: readonly CombatImpact[]) => void,
   report: (fps: number) => void,
   onContextLost: () => void,
 ) {
@@ -34,6 +35,8 @@ export function startGame(
     if (!target || !target.movement) return []
     const brain = new MonsterBrain(target.movement, placement.behavior, world, Math.random, {
       hostility: placement.hostility, attackRange: target.final.attackRange,
+      melee: placement.definition.attackContactPhase === undefined ? undefined
+        : { interval: target.final.attackInterval, contact: placement.definition.attackContactPhase },
     })
     if (!target.health) brain.defeat()
     brains.set(placement.id, brain)
@@ -45,14 +48,15 @@ export function startGame(
     ...movingTargets.map(({ position }) => position).filter(({ radius }) => radius > 0),
   ]
   const player = new PlayerMotion({ ...world, obstacles })
-  const pursuitTarget = { id: 'kael', position: player.position, radius: hero.radius }
-  const pursuitCandidates = [pursuitTarget]
+  const pursuitTarget = { id: playerCombatId, position: player.position, radius: hero.radius }
   const monsterObstacles = [...obstacles, {
     get x() { return player.position.x },
     get z() { return player.position.z },
     radius: hero.radius,
   }]
+  const encounter = combat && { combat, brains, player, playerTarget: pursuitTarget, obstacles: monsterObstacles, sightSolids }
   const markers = new Map<string, Vector3>()
+  markers.set(playerCombatId, new Vector3())
   const views = new Map<string, TargetView>()
   let heroView: HeroView
   let stage: ReturnType<typeof createVillage>
@@ -140,27 +144,27 @@ export function startGame(
       sampledSeconds = 0
       frames = 0
     }
-    let impact: CombatImpact | undefined
+    let impacts: readonly CombatImpact[] = []
     if (playing && !document.hidden) {
-      player.update(controls.read(), dt)
-      const candidates = combat && combat.player.health > 0 ? pursuitCandidates : []
-      for (const brain of brains.values()) brain.update(monsterObstacles, dt, candidates, sightSolids)
-      impact = combat?.update(player.position, combatTime)
-      if (impact?.defeated) brains.get(impact.targetId)?.defeat()
-      else if (impact) brains.get(impact.targetId)?.receiveHit(pursuitTarget, impact.damage)
+      const input = controls.read()
+      if (encounter) impacts = stepCombatFrame(encounter, input, dt, combatTime)
+      else player.update(input, dt)
+      if (impacts.some((impact) => impact.targetId === playerCombatId && impact.defeated)) controls.reset()
     }
+    const playerStrike = impacts.find((impact) => impact.attackerId === playerCombatId)
     if (import.meta.env.DEV) debug?.update()
     heroView.update(player, dt, combat?.attackPose)
     if (combat) {
       for (const [id, target] of combat.targets) {
-        views.get(id)?.update(target, combat.target === target, impact?.targetId === id ? impact : undefined, dt)
+        views.get(id)?.update(target, combat.target === target, playerStrike?.targetId === id ? playerStrike : undefined, dt, brains.get(id)?.attackPhase)
       }
     }
     camera.update(player.position, dt, playing)
     renderer.render(scene, camera.object)
     if (playing && combat) {
       for (const [id, view] of views) markers.get(id)?.copy(view.marker).project(camera.object)
-      renderCombat(combat, markers, combat.inRange(player.position), impact)
+      markers.get(playerCombatId)?.set(player.position.x, 2.15, player.position.z).project(camera.object)
+      renderCombat(combat, markers, combat.inRange(player.position), impacts)
     }
   })
 

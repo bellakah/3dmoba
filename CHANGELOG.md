@@ -1,5 +1,10 @@
 # Histórico
 
+## Etapa 04.5 — Combate PvE bidirecional
+
+- Espectros neutros e agressivos atacam Kael com espada e contato validado por alcance e linha de visão.
+- Impactos compartilham a fórmula física e identificam atacante, alvo e resultado. A HUD mostra vida, dano recebido e derrota provisória com reinício da sessão.
+
 ## Etapa 04.4 — Agressividade e perseguição
 
 - Os três Espectros da Trilha demonstram os perfis passivo, neutro e agressivo.

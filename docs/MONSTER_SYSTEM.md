@@ -1,4 +1,4 @@
-# Monstros — Etapas 04.1 a 04.4
+# Monstros — Etapas 04.1 a 04.5
 
 Três **Espectros da Trilha** ocupam a trilha a leste da praça da Vila da Aurora. Cada um pode ser selecionado pelo modelo ou pelo marcador. O HUD mostra nome, nível e vida. Aproxime Kael usando os controles existentes e ataque manualmente. A criatura derrotada permanece no mapa com zero de vida até recarregar a sessão. O boneco de treino continua disponível e pode ser reiniciado.
 
@@ -10,7 +10,7 @@ Três **Espectros da Trilha** ocupam a trilha a leste da praça da Vila da Auror
 
 A apresentação reutiliza o patrulheiro CC0 com coloração esverdeada. É um visual humanoide provisório. Os modelos de orc e elfo da biblioteca local têm restrições de redistribuição como assets e ficaram de fora do cliente. Os clipes de repouso, caminhada e corrida respondem ao estado real da instância. Em produção, os comportamentos dependem da configuração de cada instância.
 
-A velocidade já é usada na locomoção. Ataque e intervalo ficam disponíveis nos dados para etapas futuras. A Etapa 04.1 usa a vida e a defesa no combate recebido. Ataque próprio, apresentação definitiva da morte, respawn, XP e loot seguem a divisão do [roadmap](../ROADMAP.md). O [editor](EDITOR_ROADMAP.md) usará o mesmo contrato.
+A velocidade já é usada na locomoção. A Etapa 04.1 usa a vida e a defesa no combate recebido. Apresentação definitiva da morte, respawn, XP e loot seguem a divisão do [roadmap](../ROADMAP.md). O [editor](EDITOR_ROADMAP.md) usará o mesmo contrato.
 
 ## Movimentação de desenvolvimento
 
@@ -40,7 +40,7 @@ A mesma máquina de `src/game/monster-behavior.ts` acrescenta `chasing`, `in-ran
 
 Durante a perseguição, `MonsterMotion` usa corrida quando disponível e caminhada como alternativa. O destino é atualizado em intervalos, com distância de parada que preserva a separação física. A criatura gira quando dentro do alcance, para e volta a perseguir se o alvo se afasta. O alcance vem dos atributos de combate. A atualização de destino preserva a animação em curso.
 
-A criatura desiste quando perde o alvo, quando ele ou ela sai do limite centrado no spawn, quando expira a perseguição, incluindo o tempo parado em alcance, ou quando persiste um bloqueio. O alvo é descartado e o monstro retorna no passo configurado. As tentativas são espaçadas. Ao chegar, a rotina anterior retoma a partir do ponto de rota que estava pendente. A vida é preservada durante o retorno. Um impacto fatal encerra todas as ações no mesmo quadro.
+A criatura desiste quando perde o alvo, quando ele ou ela sai do limite centrado no spawn, quando expira a perseguição, ou quando persiste um bloqueio. O alvo é descartado e o monstro retorna no passo configurado. As tentativas são espaçadas. Ao chegar, a rotina anterior retoma a partir do ponto de rota que estava pendente. A vida é preservada durante o retorno. Um impacto fatal encerra todas as ações no mesmo quadro.
 
 A visão reutiliza interseções de segmentos com círculos sólidos estáticos do mapa, como casas, árvores e pedras. Ela é verificada na aquisição agressiva e usa o plano X/Z. Durante a perseguição, os colisores impedem a travessia de obstáculos, inclusive outros monstros e Kael. O caminho de volta é um segmento reto, de modo que um obstáculo persistente pode manter o retorno em espera.
 
@@ -51,3 +51,9 @@ A visão reutiliza interseções de segmentos com círculos sólidos estáticos 
 | Leste | Patrulha | Agressivo. Detecção em 4,5 unidades |
 
 Ambos os perfis reativos usam limite de 7 unidades a partir do spawn, atualização a cada 0,2 s, até 9 s de perseguição e tolerância de 1,4 s após bloqueio. O retorno é a pé. Kael começa fora da detecção.
+
+## Ataque corpo a corpo
+
+A máquina em `src/game/monster-behavior.ts` inicia `windup` ao encontrar um alvo válido dentro do alcance e com visão livre. Cada espectro fica parado e tem seu próprio ciclo. No contato, revisa alcance e visão e emite um único resultado. Após o contato, `recovery` mantém a pose até terminar o intervalo. O espectro volta a perseguir se o alvo se afastou. Perda do alvo, retorno ou derrota cancelam o golpe.
+
+O tempo de perseguição reinicia quando um monstro com ataque configurado tem um alvo válido, dentro do alcance e com linha de visão. Aproximação e tempo sem linha de visão contam para o limite. O limite espacial, a perda de alvo e a tolerância a bloqueio continuam valendo. Definições antigas sem ataque mantêm o temporizador anterior.

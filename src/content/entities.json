@@ -13,7 +13,8 @@
       "id": "trail-wraith", "kind": "monster", "name": "Espectro da Trilha", "level": 1,
       "radius": 0.52, "scale": 0.92, "speed": 2.5, "model": "wraith-ranger",
       "attributes": {"maxHealth":36,"physicalAttack":8,"physicalDefense":6,"attackRange":1.4,"attackInterval":1.6},
-      "animations": {"idle":"Idle_Loop","walk":"Walk_Loop","run":"Jog_Fwd_Loop"},
+      "animations": {"idle":"Idle_Loop","walk":"Walk_Loop","run":"Jog_Fwd_Loop","attack":"Sword_Attack"},
+      "attackContactPhase": 0.42,
       "hostility": {
         "neutral": {"detectionRadius":4,"leashRadius":7,"updateInterval":0.2,"chaseTimeout":9,"blockTimeout":1.4,"returnPace":"walk"},
         "aggressive": {"detectionRadius":4.5,"leashRadius":7,"updateInterval":0.2,"chaseTimeout":9,"blockTimeout":1.4,"returnPace":"walk"}

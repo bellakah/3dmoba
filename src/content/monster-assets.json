@@ -3,6 +3,9 @@
     "wraith-ranger": {
       "file": "ranger",
       "animationLibrary": "locomotion",
+      "attackLibrary": "combat",
+      "attackClips": ["Sword_Attack"],
+      "attackWeapon": "sword",
       "clips": ["Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop"],
       "tint": "#77d7cf"
     }

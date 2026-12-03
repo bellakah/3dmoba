@@ -48,6 +48,10 @@
             </div>
           </div>
         </header>
+        <section id="player-defeat" class="activity" hidden>
+          <p role="status">Kael foi derrotado.</p>
+          <button id="restart-session" class="activity-button" type="button">Reiniciar sessão</button>
+        </section>
         <section id="combat-panel" class="activity combat" aria-labelledby="target-name" hidden>
           <div class="panel-row"><h2 id="target-name"></h2><span id="target-level"></span></div>
           <div class="panel-row target-vitals">
@@ -63,6 +67,7 @@
       <div id="play-controls" hidden>
         <div id="target-markers"></div>
         <div id="damage-anchor" aria-hidden="true" hidden></div>
+        <div id="player-damage-anchor" aria-hidden="true" hidden></div>
         <div class="keyboard"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas <span>·</span> <kbd>Shift</kbd> caminhar <span>·</span> <kbd>Espaço</kbd> atacar <span>·</span> <kbd>Esc</kbd> cancelar</div>
         <div id="joystick" class="joystick" role="group" aria-label="Joystick de movimento"><span id="thumb"></span></div>
       </div>

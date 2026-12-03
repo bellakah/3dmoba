@@ -52,8 +52,10 @@ A escala final do monstro multiplica a escala da definição e da instância, in
 | `detectionRadius` | Raio positivo em unidades de mapa. Usado na aquisição por distância do perfil agressivo. O neutro adquire por dano efetivo |
 | `leashRadius` | Raio em torno do spawn para monstro e alvo, no mínimo igual ao raio de detecção |
 | `updateInterval` | Segundos positivos entre buscas, atualizações de destino e tentativas de retorno |
-| `chaseTimeout` | Segundos positivos, no mínimo iguais a `updateInterval`. Inclui tempo em alcance |
+| `chaseTimeout` | Segundos positivos, no mínimo iguais a `updateInterval`. Conta o tempo sem contato viável, conforme as regras de comportamento |
 | `blockTimeout` | Segundos positivos de tolerância sem avanço após bloqueio |
 | `returnPace` | `walk` ou `run`, com clipe correspondente. Volta ao spawn e retoma a rotina |
 
 `src/content/schema.ts` valida números finitos, referência do perfil, animação de retorno e margem do spawn para o colisor. Velocidade, raio físico e alcance de ataque continuam nos atributos existentes.
+
+`animations.attack` seleciona um clipe em `attackClips` do modelo em `src/content/monster-assets.json`. `attackContactPhase` é uma fração finita estritamente entre 0 e 1 e deve ser definida junto com o clipe. A omissão dos dois campos mantém o comportamento legado. `attackRange`, `attackInterval`, `physicalAttack` e `physicalDefense` são os atributos de combate existentes.
