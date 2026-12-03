@@ -12,17 +12,29 @@ export function mountSword(model: Object3D, sword: Object3D): void {
   hand.add(sword)
 }
 
-export function rotationClip(model: Object3D, library: Assets['locomotion'], name: string): AnimationClip {
+export function rotationClip(model: Object3D, library: Assets['locomotion'], name: string, verticalPelvis = false): AnimationClip {
   const source = library.animations.find((clip) => clip.name === name)
   if (!source) throw new Error(`Animação ausente: ${name}.`)
   const clip = source.clone()
   const frame = new Quaternion()
   const offset = new Quaternion()
   for (const track of clip.tracks) {
-    const name = track.name.slice(0, track.name.lastIndexOf('.'))
+    const separator = track.name.lastIndexOf('.')
+    const name = track.name.slice(0, separator)
     const from = library.scene.getObjectByName(name)
     const to = model.getObjectByName(name)
     if (!from || !(to instanceof Bone)) throw new Error(`Rig incompatível no osso ${name}.`)
+    if (verticalPelvis && track.name === 'pelvis.position') {
+      // The rig's root rotates the pelvis's local Z into world Y.
+      const initialHeight = track.values[2]
+      for (let index = 0; index < track.values.length; index += 3) {
+        track.values[index] = to.position.x
+        track.values[index + 1] = to.position.y
+        track.values[index + 2] += to.position.z - initialHeight
+      }
+      continue
+    }
+    if (track.name.slice(separator + 1) !== 'quaternion') throw new Error(`Canal de animação incompatível: ${track.name}.`)
     offset.copy(to.quaternion).multiply(from.quaternion.clone().invert())
     for (let index = 0; index < track.values.length; index += 4) {
       frame.fromArray(track.values, index).premultiply(offset).normalize().toArray(track.values, index)

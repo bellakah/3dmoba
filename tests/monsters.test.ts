@@ -31,7 +31,10 @@ test('three placements share a definition and keep independent health', () => {
   }
   assert.equal(combat.attack(near(center)), false)
   combat.resetTarget()
-  assert.equal(combat.target?.health, 0)
+  assert.equal(combat.target, undefined)
+  combat.select(center.id)
+  assert.equal(combat.target, undefined)
+  assert.equal(combat.targets.get(center.id)?.health, 0)
   combat.select(east.id)
   assert.equal(combat.target?.health, 36)
   assert.equal(combat.targets.get(west.id)?.health, 36)

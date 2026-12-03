@@ -2,6 +2,12 @@ import monsterAssets from './monster-assets.json' with { type: 'json' }
 
 export type Point = { x: number; z: number }
 export type Obstacle = Readonly<Point & { radius: number; monsterId?: string }>
+export type MonsterLifecycle = Readonly<{
+  deathSeconds: number
+  corpseSeconds: number
+  respawnSeconds: number | null
+  retrySeconds: number
+}>
 type HostileType = 'neutral' | 'aggressive'
 type HostilityRules = Readonly<{
   detectionRadius: number
@@ -50,6 +56,7 @@ type MonsterDefinition = Readonly<{
   model: keyof typeof monsterAssets.models
   animations: Readonly<Partial<Record<'idle' | 'walk' | 'run' | 'attack' | 'death', string>>>
   attackContactPhase?: number
+  lifecycle?: MonsterLifecycle
   behaviors: Readonly<{ wander?: WanderBehavior; patrol?: PatrolBehavior }>
   hostility: Readonly<Partial<Record<HostileType, HostilityRules>>>
 }> & CombatProfile
@@ -211,6 +218,18 @@ function parseHostility(value: unknown, field: string, clips: MonsterDefinition[
   return profiles
 }
 
+function parseLifecycle(value: unknown, field: string): MonsterLifecycle | undefined {
+  if (value === undefined) return
+  const data = record(value, field)
+  const deathSeconds = positive(data.deathSeconds, `${field}.deathSeconds`)
+  const corpseSeconds = positive(data.corpseSeconds, `${field}.corpseSeconds`)
+  const respawnSeconds = data.respawnSeconds === null ? null : positive(data.respawnSeconds, `${field}.respawnSeconds`)
+  const retrySeconds = positive(data.retrySeconds, `${field}.retrySeconds`)
+  if (corpseSeconds < deathSeconds) invalid(`${field}.corpseSeconds`)
+  if (respawnSeconds !== null && respawnSeconds < corpseSeconds) invalid(`${field}.respawnSeconds`)
+  return { deathSeconds, corpseSeconds, respawnSeconds, retrySeconds }
+}
+
 function parseDefinition(value: unknown, field: string): EntityDefinition | FighterDefinition {
   const entry = record(value, field)
   const key = id(entry.id, `${field}.id`)
@@ -234,7 +253,7 @@ function parseDefinition(value: unknown, field: string): EntityDefinition | Figh
     for (const [role, reference] of Object.entries(animations)) {
       if (role !== 'idle' && role !== 'walk' && role !== 'run' && role !== 'attack' && role !== 'death') invalid(`${field}.animations.${role}`)
       const asset = monsterAssets.models[entry.model as keyof typeof monsterAssets.models]
-      const available = role === 'attack' ? asset.attackClips : asset.clips
+      const available = role === 'attack' ? asset.attackClips : role === 'death' ? asset.deathClips : asset.clips
       if (typeof reference !== 'string' || !available.some((clip) => clip === reference)) invalid(`${field}.animations.${role}`)
       clips[role] = reference
     }
@@ -248,6 +267,7 @@ function parseDefinition(value: unknown, field: string): EntityDefinition | Figh
       ...profile, kind: 'monster', model: entry.model as keyof typeof monsterAssets.models,
       scale: positive(entry.scale, `${field}.scale`), speed: positive(entry.speed, `${field}.speed`),
       animations: clips, attackContactPhase, behaviors, hostility: parseHostility(entry.hostility, `${field}.hostility`, clips),
+      lifecycle: parseLifecycle(entry.lifecycle, `${field}.lifecycle`),
     }
   }
 
@@ -370,6 +390,7 @@ export function loadMap(source: unknown, catalog: unknown): MapContent {
       trainingTarget = { ...placement, definition }
       entities.set(key, trainingTarget)
     } else if (definition.kind === 'monster') {
+      if (definition.lifecycle && definition.lifecycle.respawnSeconds !== null) position(entry, field, radius)
       const monster = {
         ...placement, definition,
         behavior: resolveBehavior(entry, definition, radius, field),

@@ -1,12 +1,16 @@
 # Estado do desenvolvimento
 
-## Etapa 04.5 — Aguardando aprovação
+## Etapa 04.6 — Aguardando aprovação
 
-Os espectros reativos podem acertar Kael por 4 de dano. O ataque manual continua causando 12 de dano ao espectro. A derrota de Kael bloqueia movimento e ataque e libera o reinício da sessão. `tests/monster-attacks.test.ts` cobre impactos, tempos, linha de visão, retorno, derrota e compatibilidade. A Etapa 04.6 depende de autorização.
+Os três espectros têm animação de morte, remoção imediata da colisão e reaparecimento no spawn livre. `tests/monster-lifecycle.test.ts` cobre cinco ciclos consecutivos, bloqueio do spawn, reutilização da instância e compatibilidade. A Etapa 04.7 exige nova autorização.
+
+## Etapa 04.5 — Concluída
+
+Os espectros reativos podem acertar Kael por 4 de dano. O ataque manual continua causando 12 de dano ao espectro. A derrota de Kael bloqueia movimento e ataque e libera o reinício da sessão. `tests/monster-attacks.test.ts` cobre impactos, tempos, linha de visão, retorno, derrota e compatibilidade.
 
 ## Etapa 04.4 — Concluída
 
-Os três perfis de agressividade funcionam junto à locomoção anterior. Os testes em `tests/monster-pursuit.test.ts` cobrem detecção, reação ao dano real, perseguição, alcance, bloqueio, desistência, retorno, derrota e compatibilidade.5 e dependem de autorização.
+Os três perfis de agressividade funcionam junto à locomoção anterior. Os testes em `tests/monster-pursuit.test.ts` cobrem detecção, reação ao dano real, perseguição, alcance, bloqueio, desistência, retorno, derrota e compatibilidade.
 
 ## Etapa 04.3 — Concluída
 

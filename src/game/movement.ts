@@ -8,6 +8,7 @@ const clamp = (value: number, limit: number) => Math.min(limit, Math.max(-limit,
 
 function blocked(obstacles: readonly Obstacle[], x: number, z: number): boolean {
   return obstacles.some((obstacle) => {
+    if (obstacle.radius <= 0) return false
     const dx = obstacle.x - x
     const dz = obstacle.z - z
     return dx * dx + dz * dz < (obstacle.radius + hero.radius) ** 2

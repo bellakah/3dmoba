@@ -76,9 +76,14 @@ export class Combat {
 
   select(id: string): void {
     const target = this.targets.get(id)
-    if (!target || target === this.target) return
+    if (!target || !this.isSelectable(id) || target === this.target) return
     this.deselect()
     this.target = target
+  }
+
+  isSelectable(id: string): boolean {
+    const target = this.targets.get(id)
+    return !!target && (target.health > 0 || target.placement.definition.kind === 'training')
   }
 
   deselect(): void {
@@ -118,7 +123,10 @@ export class Combat {
     if (!crossed || swing.canceled || !target.health || !this.inRange(position, target)) return
 
     const impact = physicalImpact(playerCombatId, this.player, target.placement.id, target, true)
-    if (impact.defeated) target.movement?.stop()
+    if (impact.defeated && target.movement) {
+      target.movement.deactivate()
+      if (this.target === target) this.deselect()
+    }
     return impact
   }
 }

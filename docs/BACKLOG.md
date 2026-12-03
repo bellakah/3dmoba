@@ -3,7 +3,7 @@
 ## Visual
 
 - Substituir o patrulheiro provisório do Espectro da Trilha por criaturas visualmente distintas.
-- Definir a apresentação visual da morte dos monstros na Etapa 04.6.
+- Apresentação da morte dos espectros entregue na Etapa 04.6 com `Death01`, pose final e desaparecimento configurável.
 - Revisar os indicadores de seleção.
 - Revisar os nomes flutuantes.
 - Remover os indicadores de interação que restaram da mineração suspensa.

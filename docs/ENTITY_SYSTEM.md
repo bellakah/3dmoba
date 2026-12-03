@@ -11,3 +11,5 @@ Cada instância de monstro escolhe um perfil de comportamento do catálogo e for
 A instância escolhe separadamente o perfil de agressividade do catálogo. Posição, colisores e vida seguem sendo compartilhados com os sistemas existentes. O alvo em perseguição é identificado por ID no comportamento da criatura.
 
 Cada instância tem um ciclo de ataque próprio no `MonsterBrain`. `Combat` mantém a vida de Kael e dos monstros, e `src/game/encounter.ts` ordena impactos usando IDs. `player:kael` identifica o jogador no runtime e fica fora do espaço de IDs das instâncias do mapa.
+
+O respawn restaura a mesma instância, com `lifeCycleId` incrementado. `MonsterMotion` reajusta a posição e a orientação no próprio colisor dinâmico. Corpos têm raio efetivo zero e são ignorados por movimento e verificação de spawn. Modelos e esqueletos permanecem em suas vistas existentes.

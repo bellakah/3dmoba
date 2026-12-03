@@ -37,7 +37,7 @@ export function startGame(
       hostility: placement.hostility, attackRange: target.final.attackRange,
       melee: placement.definition.attackContactPhase === undefined ? undefined
         : { interval: target.final.attackInterval, contact: placement.definition.attackContactPhase },
-    })
+    }, placement.definition.lifecycle)
     if (!target.health) brain.defeat()
     brains.set(placement.id, brain)
     return [target.movement]
@@ -45,7 +45,7 @@ export function startGame(
   const sightSolids = world.obstacles.filter((obstacle) => !obstacle.monsterId)
   const obstacles = [
     ...sightSolids,
-    ...movingTargets.map(({ position }) => position).filter(({ radius }) => radius > 0),
+    ...movingTargets.map(({ position }) => position),
   ]
   const player = new PlayerMotion({ ...world, obstacles })
   const pursuitTarget = { id: playerCombatId, position: player.position, radius: hero.radius }
@@ -104,7 +104,8 @@ export function startGame(
     const rect = renderer.domElement.getBoundingClientRect()
     pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2)
     raycaster.setFromCamera(pointer, camera.object)
-    let hit: Object3D | undefined = raycaster.intersectObjects(targetRoots, true)[0]?.object
+    const selectableRoots = targetRoots.filter((root) => combat.isSelectable(root.userData.targetId))
+    let hit: Object3D | undefined = raycaster.intersectObjects(selectableRoots, true)[0]?.object
     while (hit && typeof hit.userData.targetId !== 'string') hit = hit.parent ?? undefined
     if (hit) selectTarget(hit.userData.targetId)
     renderer.domElement.parentElement?.closest<HTMLElement>('main')?.focus()
@@ -156,7 +157,7 @@ export function startGame(
     heroView.update(player, dt, combat?.attackPose)
     if (combat) {
       for (const [id, target] of combat.targets) {
-        views.get(id)?.update(target, combat.target === target, playerStrike?.targetId === id ? playerStrike : undefined, dt, brains.get(id)?.attackPhase)
+        views.get(id)?.update(target, combat.target === target, playerStrike?.targetId === id ? playerStrike : undefined, dt, brains.get(id))
       }
     }
     camera.update(player.position, dt, playing)

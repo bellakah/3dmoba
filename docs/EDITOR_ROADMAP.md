@@ -19,3 +19,5 @@ Cada editor de conteúdo tem autorização e teste próprios. O critério comum 
 O editor de monstros poderá configurar perfis de agressividade, raios, intervalo, duração e recuperação de bloqueios com a validação compartilhada. O editor de mapas poderá visualizar a área de detecção em torno da posição do monstro e o limite de perseguição em torno do spawn, junto com as rotas.
 
 O editor de monstros poderá editar ataque e defesa física, alcance, intervalo, clipe de ataque e fase de contato. A prévia do clipe deverá marcar a fase de contato e usar a validação de compatibilidade do catálogo. Agressividade e limites de perseguição continuam nos perfis existentes.
+
+O editor de monstros poderá escolher a animação de morte ou a queda de reserva, a duração da apresentação, a janela visível, o prazo de respawn, a habilitação e a espera entre verificações. O editor de mapas poderá configurar o spawn, a orientação e exibir a margem do colisor. Ambos usarão as regras de `src/content/schema.ts`.

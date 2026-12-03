@@ -10,8 +10,8 @@
 | 04.2 — Movimentação e animações | CONCLUÍDA | Movimento e transições de animação |
 | 04.3 — Inteligência artificial e patrulhamento | CONCLUÍDA | Comportamento estático, deslocamento livre e patrulha |
 | 04.4 · Agressividade e perseguição | CONCLUÍDA | Detecção, perseguição e retorno |
-| 04.5 · Ataques contra o jogador | AGUARDANDO APROVAÇÃO | Golpes e impacto na vida do jogador |
-| 04.6 · Morte e respawn | PLANEJADA | Apresentação da morte e reaparecimento |
+| 04.5 · Ataques contra o jogador | CONCLUÍDA | Golpes e impacto na vida do jogador |
+| 04.6 · Morte e respawn | AGUARDANDO APROVAÇÃO | Apresentação da morte e reaparecimento |
 | 04.7 · Eventos de experiência e loot | PLANEJADA | Eventos de recompensa |
 | 04.8 · Testes e revisão geral | PLANEJADA | Validação integrada |
 | 05 · Personagem | PLANEJADA | Nível, XP, atributos, vida, mana, morte, ressurreição e progressão |
@@ -24,4 +24,4 @@
 | 12 · Personagens modulares | PLANEJADA | Corpo, esqueleto, armas, armaduras, acessórios e compatibilidade Quaternius |
 | 13 · Sistemas avançados | PLANEJADA | Classes, habilidades, árvores, grupos, guildas, masmorras, chefes, portais, expansão e marketplace. Dividir antes de implementar |
 
-Combate automático, mineração automática, progressão offline, profissões e RMT estão **suspensos**. A retomada exige autorização explícita. A Etapa 03.1 foi aprovada. A Etapa 04.1 foi aprovada. A Etapa 04.6 depende do aceite da 04.5 e de autorização própria. Veja o [estado do desenvolvimento](docs/DEVELOPMENT_STATUS.md).
+Combate automático, mineração automática, progressão offline, profissões e RMT estão **suspensos**. A retomada exige autorização explícita. A Etapa 03.1 foi aprovada. A Etapa 04.1 foi aprovada. A Etapa 04.7 depende do aceite da 04.6 e de autorização própria. Veja o [estado do desenvolvimento](docs/DEVELOPMENT_STATUS.md).

@@ -16,10 +16,33 @@ function readModel(name: string) {
   return { bytes: bytes.length, json }
 }
 
-test('ships ten self-contained GLBs under the initial payload target', () => {
-  const names = ['ranger', 'locomotion', 'pickaxe', 'mining', 'tree', 'fern', 'rock', 'training-dummy', 'sword', 'combat']
+test('ships self-contained GLBs under the initial payload target', () => {
+  const names = ['ranger', 'locomotion', 'pickaxe', 'mining', 'tree', 'fern', 'rock', 'training-dummy', 'sword', 'combat', 'monster-death']
   const bytes = names.reduce((sum, file) => sum + readModel(file).bytes, 0)
   assert.ok(bytes < 20_000_000)
+})
+
+test('Death01 binds to the monster rig and has only rotations and vertical pelvis translation', () => {
+  const { file, deathLibrary, deathClips } = registry.models['wraith-ranger']
+  const ranger = readModel(file).json
+  const death = readModel(deathLibrary).json
+  const joints = new Set(ranger.skins.flatMap((skin: { joints: number[] }) => skin.joints.map((index) => ranger.nodes[index].name)))
+  assert.deepEqual(death.animations.map(({ name }: { name: string }) => name), deathClips)
+  const bytes = readFileSync(new URL(`../public/assets/${deathLibrary}.glb`, import.meta.url))
+  const binaryStart = 28 + bytes.readUInt32LE(12)
+  const clip = death.animations[0]
+  const translations = clip.channels.filter(({ target }: { target: { path: string } }) => target.path !== 'rotation')
+  assert.equal(translations.length, 1)
+  assert.equal(death.nodes[translations[0].target.node].name, 'pelvis')
+  assert.equal(translations[0].target.path, 'translation')
+  const accessor = death.accessors[clip.samplers[translations[0].sampler].output]
+  const start = binaryStart + death.bufferViews[accessor.bufferView].byteOffset + accessor.byteOffset
+  for (let frame = 0; frame < accessor.count; frame++) {
+    assert.equal(bytes.readFloatLE(start + frame * 12), 0)
+    assert.equal(bytes.readFloatLE(start + frame * 12 + 4), 0)
+  }
+  assert.ok(bytes.readFloatLE(start + (accessor.count - 1) * 12 + 8) < bytes.readFloatLE(start + 8))
+  assert.ok(clip.channels.every(({ target }: { target: { node: number } }) => joints.has(death.nodes[target.node].name)))
 })
 
 test('ranger has a hand socket and compatible mining and combat animation targets', () => {

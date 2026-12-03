@@ -19,7 +19,7 @@ Todos os itens desta tabela vêm de pacotes [Quaternius](https://quaternius.com/
 | Samambaia | Stylized Nature MegaKit · `glTF/Fern_1.gltf` | `public/assets/fern.glb` | Modelo estático decorativo |
 | Rocha | Stylized Nature MegaKit · `glTF/Rock_Medium_1.gltf` | `public/assets/rock.glb` | Modelo estático com colisão circular |
 
-As texturas de cor foram redimensionadas para até 512 px. Normal, rugosidade e oclusão usam materiais simplificados. O terreno, as casas, o poço, o caminho e os cristais de cobre são construídos em código. As definições e posições das entidades usam os [dados do mapa](MAP_SYSTEM.md). O cliente carrega oito GLBs. O Espectro da Trilha reutiliza `ranger.glb` e `locomotion.glb` com rig clonado, coloração esverdeada e `Idle_Loop`, `Walk_Loop` e `Jog_Fwd_Loop`. A locomoção usa apenas rotações, com transição de 160 ms e ajuste de cadência pela velocidade e escala. O visual humanoide é provisório. Nenhum GLB adicional foi incluído na 04.1. A picareta e a animação de coleta permanecem disponíveis no repositório para o experimento suspenso.
+As texturas de cor foram redimensionadas para até 512 px. Normal, rugosidade e oclusão usam materiais simplificados. O terreno, as casas, o poço, o caminho e os cristais de cobre são construídos em código. As definições e posições das entidades usam os [dados do mapa](MAP_SYSTEM.md). O cliente carrega nove GLBs com os espectros atuais. O Espectro da Trilha reutiliza `ranger.glb` e `locomotion.glb` com rig clonado, coloração esverdeada e `Idle_Loop`, `Walk_Loop` e `Jog_Fwd_Loop`. A locomoção usa apenas rotações, com transição de 160 ms e ajuste de cadência pela velocidade e escala. O visual humanoide é provisório. Nenhum GLB adicional foi incluído na 04.1. A picareta e a animação de coleta permanecem disponíveis no repositório para o experimento suspenso.
 
 ## Outros recursos locais
 
@@ -37,3 +37,7 @@ As texturas de cor foram redimensionadas para até 512 px. Normal, rugosidade e 
 ### Ataque dos espectros
 
 Os espectros reutilizam `Sword_Attack` de `public/assets/combat.glb` e a espada de bronze CC0 de `public/assets/sword.glb`, ambos já distribuídos para Kael. O mesmo rig aceita os canais de rotação. Cada espectro usa sua própria cópia da espada no osso `hand_r` e seu próprio mixer. A pose segue o tempo da simulação e o contato ocorre a 42% do clipe. O clipe tem somente rotações, sem deslocamento de raiz.
+
+### Morte dos espectros
+
+`public/assets/monster-death.glb` contém `Death01`, extraído do arquivo local `Universal Animation Library[Standard].zip` da Quaternius, `Unreal-Godot/UAL1_Standard.glb`, sob CC0 1.0. O recorte guarda os 65 canais de rotação e a descida vertical do quadril em Z local, que o rig mapeia para Y no mundo. Canais de escala e deslocamento horizontal foram retirados. A pose é amostrada na duração definida pelo jogo e permanece no último quadro até desaparecer. Nenhum recurso pago foi adquirido.

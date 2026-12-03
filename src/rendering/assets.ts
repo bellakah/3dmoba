@@ -17,6 +17,7 @@ export async function loadAssets(monsters: readonly MonsterTarget[], onProgress:
       files.add(model.attackLibrary)
       files.add(model.attackWeapon)
     }
+    if (definition.animations.death) files.add(model.deathLibrary)
   }
   const pending = [...files].map(async (name) => {
     try {

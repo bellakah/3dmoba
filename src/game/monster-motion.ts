@@ -21,7 +21,7 @@ export function hasClearSight(from: Readonly<Point>, to: Readonly<Point>, solids
 
 export class MonsterMotion {
   readonly spawn: Readonly<Point>
-  readonly position: Point & { readonly radius: number }
+  readonly position: Point & { radius: number }
   readonly direction: Point = { x: 0, z: 0 }
   readonly speed: number
   facing: number
@@ -29,11 +29,14 @@ export class MonsterMotion {
   destination?: Point
   private pace: MonsterPace = 'walk'
   private readonly animations: MonsterTarget['definition']['animations']
+  private readonly spawnYaw: number
+  private readonly collisionRadius: number
 
   constructor(target: Pick<MonsterTarget, 'x' | 'z' | 'yaw' | 'scale' | 'definition'>) {
     this.spawn = { x: target.x, z: target.z }
-    this.position = { ...this.spawn, radius: target.definition.radius * target.scale }
-    this.facing = target.yaw
+    this.collisionRadius = target.definition.radius * target.scale
+    this.position = { ...this.spawn, radius: this.collisionRadius }
+    this.spawnYaw = this.facing = target.yaw
     this.speed = target.definition.speed
     this.animations = target.definition.animations
   }
@@ -55,6 +58,25 @@ export class MonsterMotion {
     this.destination = undefined
     this.direction.x = this.direction.z = 0
     this.motion = 'idle'
+  }
+
+  deactivate(): void {
+    this.stop()
+    this.position.radius = 0
+  }
+
+  spawnIsClear(obstacles: readonly Obstacle[]): boolean {
+    return !obstacles.some((obstacle) => obstacle !== this.position && obstacle.radius > 0
+      && Math.hypot(this.spawn.x - obstacle.x, this.spawn.z - obstacle.z) < this.collisionRadius + obstacle.radius)
+  }
+
+  resetToSpawn(): void {
+    this.stop()
+    this.pace = 'walk'
+    this.position.x = this.spawn.x
+    this.position.z = this.spawn.z
+    this.position.radius = this.collisionRadius
+    this.facing = this.spawnYaw
   }
 
   turnToward(target: Readonly<Point>, seconds: number): void {
@@ -82,7 +104,7 @@ export class MonsterMotion {
     const nx = dx / distance
     const nz = dz / distance
     const blocked = obstacles.some((obstacle) => {
-      if (obstacle === this.position) return false
+      if (obstacle === this.position || obstacle.radius <= 0) return false
       const ox = obstacle.x - x
       const oz = obstacle.z - z
       const clearance = radius + obstacle.radius

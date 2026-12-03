@@ -103,14 +103,17 @@ function renderCombat(combat: Combat, markers: ReadonlyMap<string, Vector3>, inR
       markerButtons.set(id, button)
       targetMarkers.append(button)
     }
-    button.hidden = id === selectedId || !onScreen(point)
+    button.hidden = id === selectedId || !combat.isSelectable(id) || !onScreen(point)
     if (!button.hidden) placeMarker(button, point)
   }
-  const point = selectedId ? markers.get(selectedId) : undefined
+  const fatal = impacts.find((impact) => impact.attackerId === playerCombatId && impact.defeated)
+  const damageId = selectedId ?? fatal?.targetId
+    ?? (damageAnchor.childElementCount > 0 ? damageAnchor.dataset.target : undefined)
+  const point = damageId ? markers.get(damageId) : undefined
   damageAnchor.hidden = !point || !onScreen(point)
-  if (damageAnchor.dataset.target !== selectedId || damageAnchor.hidden) {
+  if (damageAnchor.dataset.target !== damageId || damageAnchor.hidden) {
     if (damageAnchor.childElementCount) damageAnchor.replaceChildren()
-    damageAnchor.dataset.target = selectedId ?? ''
+    damageAnchor.dataset.target = damageId ?? ''
   }
   if (!damageAnchor.hidden && point) placeMarker(damageAnchor, point)
   const playerPoint = markers.get(playerCombatId)
@@ -121,7 +124,7 @@ function renderCombat(combat: Combat, markers: ReadonlyMap<string, Vector3>, inR
     if (impact.result === 'miss') continue
     if (impact.targetId === playerCombatId && !playerDamageAnchor.hidden && impact.damage > 0) {
       showDamage(playerDamageAnchor, impact.damage, incomingIndex++ * 25)
-    } else if (impact.targetId === selectedId && !damageAnchor.hidden) {
+    } else if (impact.targetId === damageId && !damageAnchor.hidden) {
       showDamage(damageAnchor, impact.damage)
     }
   }

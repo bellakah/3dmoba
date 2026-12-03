@@ -1,5 +1,11 @@
 # Histórico
 
+## Etapa 04.6 — Morte e respawn dos monstros
+
+- Os espectros caem com `Death01`, perdem a colisão imediatamente e desaparecem após 3 s.
+- As instâncias reaparecem a partir de 15 s, quando o spawn está livre. O reaparecimento restaura vida, orientação e comportamento.
+- Cada ciclo tem um evento de derrota com atacante, posição e identificadores.
+
 ## Etapa 04.5 — Combate PvE bidirecional
 
 - Espectros neutros e agressivos atacam Kael com espada e contato validado por alcance e linha de visão.

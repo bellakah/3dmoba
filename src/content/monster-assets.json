@@ -6,6 +6,8 @@
       "attackLibrary": "combat",
       "attackClips": ["Sword_Attack"],
       "attackWeapon": "sword",
+      "deathLibrary": "monster-death",
+      "deathClips": ["Death01"],
       "clips": ["Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop"],
       "tint": "#77d7cf"
     }

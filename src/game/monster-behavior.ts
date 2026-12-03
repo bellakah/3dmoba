@@ -1,8 +1,9 @@
-import type { Hostility, MapContent, MonsterBehavior, Obstacle, Point } from '../content/schema.ts'
+import type { Hostility, MapContent, MonsterBehavior, MonsterLifecycle, Obstacle, Point } from '../content/schema.ts'
 import { hasClearSight, type MonsterMotion } from './monster-motion.ts'
 import { crossesContact } from './combat.ts'
 
-export type BehaviorState = 'idle' | 'waiting' | 'wandering' | 'patrolling' | 'chasing' | 'in-range' | 'windup' | 'recovery' | 'returning' | 'defeated'
+export type BehaviorState = 'idle' | 'waiting' | 'wandering' | 'patrolling' | 'chasing' | 'in-range' | 'windup' | 'recovery' | 'returning'
+  | 'dying' | 'defeated' | 'waiting-respawn' | 'respawning'
 export type PursuitTarget = Readonly<{ id: string; position: Readonly<Point>; radius: number }>
 export type MonsterContact = Readonly<{ targetId: string; hit: boolean }>
 
@@ -30,24 +31,39 @@ export class MonsterBrain {
   private chaseTime = 0
   private blockedTime?: number
   private swing?: { elapsed: number; interval: number; contact: number }
+  private readonly lifecycle?: MonsterLifecycle
+  private deathTime = 0
+  private nextSpawnCheck = 0
+  private cycle = 1
 
-  constructor(motion: MonsterMotion, behavior: MonsterBehavior, bounds: Bounds, random = Math.random, pursuit?: Pursuit) {
+  constructor(motion: MonsterMotion, behavior: MonsterBehavior, bounds: Bounds, random = Math.random, pursuit?: Pursuit, lifecycle?: MonsterLifecycle) {
     this.motion = motion
     this.behavior = behavior
     this.bounds = bounds
     this.random = random
     this.pursuit = pursuit
+    this.lifecycle = lifecycle
     this.wait()
   }
 
   get status(): BehaviorState { return this.state }
   get isManual(): boolean { return this.manual }
+  get lifeCycleId(): number { return this.cycle }
+  private get inactive(): boolean {
+    return this.state === 'dying' || this.state === 'defeated' || this.state === 'waiting-respawn'
+  }
+  get corpseVisible(): boolean {
+    return this.inactive && (!this.lifecycle || this.deathTime < this.lifecycle.corpseSeconds)
+  }
+  get deathPhase(): number | undefined {
+    if (this.corpseVisible && this.lifecycle) return Math.min(1, this.deathTime / this.lifecycle.deathSeconds)
+  }
   get attackPhase(): number | undefined {
     if (this.swing) return this.swing.elapsed / this.swing.interval
   }
 
   setManual(manual: boolean): void {
-    if (this.state === 'defeated' || this.manual === manual) return
+    if (this.inactive || this.manual === manual) return
     this.manual = manual
     this.motion.stop()
     this.targetId = undefined
@@ -58,13 +74,41 @@ export class MonsterBrain {
     if (!manual) this.wait()
   }
 
-  defeat(): void {
-    this.motion.stop()
-    this.state = 'defeated'
+  defeat(): boolean {
+    if (this.inactive) return false
+    this.motion.deactivate()
+    this.state = this.lifecycle ? 'dying' : 'defeated'
     this.targetId = undefined
     this.swing = undefined
     this.remaining = 0
     this.retryPoint = undefined
+    this.manual = false
+    this.deathTime = 0
+    this.nextSpawnCheck = this.lifecycle?.respawnSeconds ?? 0
+    return true
+  }
+
+  advanceRespawn(dt: number, obstacles: readonly Obstacle[]): boolean {
+    const lifecycle = this.lifecycle
+    if (!lifecycle || !this.inactive || dt <= 0) return false
+    if (lifecycle.respawnSeconds === null && !this.corpseVisible) return false
+    this.deathTime += dt
+    if (this.deathTime + 1e-9 >= lifecycle.deathSeconds) this.state = 'defeated'
+    if (lifecycle.respawnSeconds === null || this.deathTime + 1e-9 < lifecycle.corpseSeconds) return false
+    this.state = 'waiting-respawn'
+    if (this.deathTime + 1e-9 < this.nextSpawnCheck) return false
+    if (!this.motion.spawnIsClear(obstacles)) {
+      this.nextSpawnCheck = this.deathTime + lifecycle.retrySeconds
+      return false
+    }
+    this.motion.resetToSpawn()
+    this.pointIndex = 0
+    this.decision = 0
+    this.chaseTime = 0
+    this.blockedTime = undefined
+    this.cycle++
+    this.state = 'respawning'
+    return true
   }
 
   receiveHit(source: PursuitTarget, damage: number): void {
@@ -83,7 +127,12 @@ export class MonsterBrain {
   }
 
   update(obstacles: readonly Obstacle[], dt: number, candidates: readonly PursuitTarget[] = [], sightSolids: readonly Obstacle[] = []): MonsterContact | undefined {
-    if (this.state === 'defeated' || dt <= 0) return
+    if (this.inactive || dt <= 0) return
+    if (this.state === 'respawning') {
+      this.state = 'idle'
+      this.wait()
+      return
+    }
     if (this.manual) {
       this.motion.update(obstacles, dt)
       return
@@ -118,7 +167,7 @@ export class MonsterBrain {
   }
 
   private canAcquire(): boolean {
-    return !this.manual && !this.targetId && this.state !== 'returning' && this.state !== 'defeated'
+    return !this.manual && !this.targetId && this.state !== 'returning' && this.state !== 'respawning' && !this.inactive
   }
 
   private insideLeash(target: PursuitTarget, rules: Hostile): boolean {

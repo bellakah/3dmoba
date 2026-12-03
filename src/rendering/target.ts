@@ -1,9 +1,10 @@
-import { AnimationMixer, DoubleSide, SkinnedMesh, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, Vector3, type AnimationAction } from 'three'
+import { AnimationMixer, DoubleSide, LoopOnce, SkinnedMesh, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, Vector3, type AnimationAction } from 'three'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import registry from '../content/monster-assets.json' with { type: 'json' }
 import { mountSword, rotationClip } from './animation.ts'
 import type { CombatTarget } from '../content/schema.ts'
 import type { TargetState, CombatImpact } from '../game/combat.ts'
+import type { MonsterBrain } from '../game/monster-behavior.ts'
 import type { Motion } from '../game/movement.ts'
 import { monsterRunMultiplier } from '../game/monster-motion.ts'
 import { normalizeModel, type Assets } from './assets.ts'
@@ -16,10 +17,11 @@ export class TargetView {
   private readonly materials = new Set<MeshStandardMaterial>()
   private flash = 0
   private readonly mixer?: AnimationMixer
-  private readonly actions: Partial<Record<Motion | 'attack', AnimationAction>> = {}
+  private readonly actions: Partial<Record<Motion | 'attack' | 'death', AnimationAction>> = {}
   private readonly sword?: Group
   private activeAction?: AnimationAction
   private readonly isTraining: boolean
+  private lifeCycleId = 1
 
   constructor(assets: Assets, target: CombatTarget) {
     const definition = target.definition
@@ -46,6 +48,12 @@ export class TargetView {
       if (definition.animations.attack) {
         const clip = rotationClip(model, assets.get(spec.attackLibrary), definition.animations.attack)
         this.actions.attack = this.mixer.clipAction(clip)
+      }
+      if (definition.animations.death) {
+        const clip = rotationClip(model, assets.get(spec.deathLibrary), definition.animations.death, true)
+        const death = this.mixer.clipAction(clip).setLoop(LoopOnce, 1)
+        death.clampWhenFinished = true
+        this.actions.death = death
       }
       this.activeAction = this.actions.idle?.play()
     }
@@ -87,28 +95,42 @@ export class TargetView {
     this.root.add(this.model, this.selection)
   }
 
-  update(target: TargetState, selected: boolean, impact: CombatImpact | undefined, dt: number, attackPhase?: number): void {
+  update(target: TargetState, selected: boolean, impact: CombatImpact | undefined, dt: number, brain?: MonsterBrain): void {
     this.selection.visible = selected
     this.root.position.x = this.marker.x = target.position.x
     this.root.position.z = this.marker.z = target.position.z
     if (target.movement) this.root.rotation.y = target.movement.facing
+    this.root.visible = this.isTraining || target.health > 0 || !!brain?.corpseVisible
+    if (!this.root.visible) return
+    if (brain && this.lifeCycleId !== brain.lifeCycleId) {
+      this.lifeCycleId = brain.lifeCycleId
+      this.mixer?.stopAllAction()
+      this.activeAction = undefined
+      this.flash = 0
+      this.model.rotation.z = 0
+    }
+    const attackPhase = brain?.attackPhase
+    const deathPhase = brain?.deathPhase
     if (this.sword) this.sword.visible = target.health > 0 && attackPhase !== undefined
-    if (target.health) {
-      const action = attackPhase === undefined ? this.actions[target.movement?.motion ?? 'idle'] : this.actions.attack
+    if (target.health || deathPhase !== undefined) {
+      const action = deathPhase !== undefined ? this.actions.death
+        : attackPhase === undefined ? this.actions[target.movement?.motion ?? 'idle'] : this.actions.attack
       if (action !== this.activeAction) {
         this.activeAction?.fadeOut(0.16)
         action?.reset().fadeIn(0.16).play()
         this.activeAction = action
       }
-      if (action && attackPhase !== undefined) {
+      const phase = deathPhase ?? attackPhase
+      if (action && phase !== undefined) {
         action.paused = true
-        action.time = attackPhase * action.getClip().duration
+        action.time = phase * action.getClip().duration
       }
       this.mixer?.update(dt)
     }
     this.flash = impact?.damage ? 0.18 : Math.max(0, this.flash - dt)
     const tilt = this.isTraining && target.health === 0 ? -1.42 : this.flash * -0.8
-    this.model.rotation.z += (tilt - this.model.rotation.z) * -Math.expm1(-16 * dt)
+    if (deathPhase !== undefined && !this.actions.death) this.model.rotation.z = -1.42 * deathPhase
+    else this.model.rotation.z += (tilt - this.model.rotation.z) * -Math.expm1(-16 * dt)
     for (const material of this.materials) {
       material.emissive.setHex(0xff9060)
       material.emissiveIntensity = this.flash * 4.5

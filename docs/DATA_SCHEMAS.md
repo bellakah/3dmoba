@@ -59,3 +59,17 @@ A escala final do monstro multiplica a escala da definição e da instância, in
 `src/content/schema.ts` valida números finitos, referência do perfil, animação de retorno e margem do spawn para o colisor. Velocidade, raio físico e alcance de ataque continuam nos atributos existentes.
 
 `animations.attack` seleciona um clipe em `attackClips` do modelo em `src/content/monster-assets.json`. `attackContactPhase` é uma fração finita estritamente entre 0 e 1 e deve ser definida junto com o clipe. A omissão dos dois campos mantém o comportamento legado. `attackRange`, `attackInterval`, `physicalAttack` e `physicalDefense` são os atributos de combate existentes.
+
+## Ciclo de vida dos monstros
+
+`lifecycle` é opcional em `src/content/entities.json`. Os tempos usam segundos finitos e positivos. A ausência mantém o comportamento legado. Os mapas anteriores usam os mesmos campos de spawn X/Z e `yaw`.
+
+| Campo | Regra |
+| --- | --- |
+| `lifecycle.deathSeconds` | Duração da apresentação da morte. Positiva |
+| `lifecycle.corpseSeconds` | Janela visível desde o golpe fatal. Maior ou igual à duração da morte |
+| `lifecycle.respawnSeconds` | Prazo desde o golpe fatal, maior ou igual à janela visível. `null` desabilita o respawn |
+| `lifecycle.retrySeconds` | Espera positiva entre verificações de spawn ocupado |
+| `animations.death` | Opcional. Referência validada em `deathClips` do modelo. Sem clipe, a apresentação usa queda por inclinação |
+
+O carregador valida a margem do colisor no spawn para monstros com respawn. Casas, pedras e outras entidades que possam ocupar o ponto são verificadas na simulação.
